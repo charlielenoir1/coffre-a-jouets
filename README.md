@@ -10,7 +10,7 @@ Application pour savoir quels jouets on a, où ils sont rangés, et lesquels res
 ## Technique
 
 `index.html` et `app.js`, sans dépendance ni compilation. Prévue pour GitHub Pages
-(https://charlielenoir1.github.io/jouets-ve/) et installable sur l'écran d'accueil ; `sw.js` la fait marcher hors ligne.
+(https://charlielenoir1.github.io/coffre-a-jouet/) et installable sur l'écran d'accueil ; `sw.js` la fait marcher hors ligne.
 
 Les données et photos restent dans le navigateur du téléphone (IndexedDB), jamais dans ce dépôt.
 « Sauvegarder ou restaurer » crée un fichier à garder ou à transférer vers un autre téléphone.
