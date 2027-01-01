@@ -17,7 +17,7 @@ Application pour savoir quels jouets on a, où ils sont rangés, et lesquels res
 
 Les données et photos restent dans le navigateur du téléphone (IndexedDB), jamais dans ce dépôt.
 Le prénom demandé à l'ouverture reste lui aussi sur le téléphone.
-« Nom du coffre et réglages » crée un fichier à garder ou à transférer vers un autre téléphone.
+L'onglet « Réglages » crée un fichier à garder ou à transférer vers un autre téléphone.
 
 À chaque modification de `app.js`, lancer `./version.sh` : il met à jour le numéro dans `index.html`,
 sans quoi un téléphone peut charger la nouvelle page avec l'ancien script.

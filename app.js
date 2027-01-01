@@ -69,7 +69,7 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 
 /* ---------- État ---------- */
 let S = null, toys = [], bins = [], fresh = {}, shown = 120;
-const TABS = ['jouets', 'bacs', 'rotation'];
+const TABS = ['jouets', 'bacs', 'rotation', 'reglages'];
 const ui = { tab: TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'jouets', q: '', cat: '', st: '', bin: '', n: 5 };
 const skip = new Set();
 let edit = null;      // { kind:'toy'|'bin', id, color, photo, blob }
@@ -103,7 +103,7 @@ function render() {
     const c = k => toys.filter(t => t.status === k).length;
     $('sum').textContent = here().length ? `${many(here().length, 'jouet')}, dont ${many(c('jeu'), 'sorti')} et ${c('reserve')} en réserve` : 'Le coffre est encore vide.';
   }
-  boxes(ok); list(ok); rotation(ok);
+  boxes(ok); list(ok); rotation(ok); if (ui.tab === 'reglages') aiState();
   for (const v of TABS) { $('v-' + v).hidden = ui.tab !== v; $('t-' + v).setAttribute('aria-selected', ui.tab === v); }
 }
 const mini = t => t.photo ? `<img src="${esc(S.url(t.photo))}" alt="">` : cat(t)[2] && svg(cat(t)[2]).replace('<svg', `<svg style="--k:${cat(t)[1]}"`);
@@ -338,12 +338,12 @@ function setProfile(s) { profile = vinted(s); try { localStorage.setItem('coffre
 try { setProfile(localStorage.getItem('coffre.vinted') || ''); } catch {}
 $('myvinted').onchange = () => {
   const s = $('myvinted').value.trim(); setProfile(s);
-  $('e-save').hidden = !s || !!profile; $('e-save').textContent = "Ce lien ne vient pas de Vinted. Collez l'adresse de votre profil.";
+  $('e-prof').hidden = !s || !!profile; $('e-prof').textContent = "Ce lien ne vient pas de Vinted. Collez l'adresse de votre profil.";
 };
 
 /* ---------- Actions ---------- */
-function go(tab) { ui.tab = tab; if (location.hash !== '#' + tab) location.hash = tab; render(); }
-addEventListener('hashchange', () => { if (TABS.includes(location.hash.slice(1))) { ui.tab = location.hash.slice(1); render(); } });
+function go(tab) { if (tab === 'reglages' && ui.tab !== tab) fillSettings(); ui.tab = tab; if (location.hash !== '#' + tab) location.hash = tab; render(); }
+addEventListener('hashchange', () => { if (TABS.includes(location.hash.slice(1))) go(location.hash.slice(1)); });
 for (const v of TABS) $('t-' + v).onclick = () => { if (v === 'jouets' && ui.tab === v) ui.bin = ''; go(v); scrollTo(0, 0); };
 $('new').onclick = () => openToy(null);
 $('bulk').onclick = () => { $('files').click(); $('dtoy').close(); }; $('pick').onclick = () => $('file').click();
@@ -372,7 +372,7 @@ $('delbin').onclick = async () => {  // les jouets gardent l'id du bac : annuler
   if (b && await run(() => S.del('bins', b.id), $('e-bin'))) { ui.bin = ''; $('dbin').close(); render(); toast(`Bac supprimé.${n ? ` ${many(n, 'jouet')} sans bac.` : ''}`, () => S.set('bins', b.id, strip(b))); }
 };
 $('cols').onclick = e => { const c = e.target.dataset.col; if (c) { edit.color = +c; colors(); $('c-' + c).focus(); } };
-for (const d of [$('dtoy'), $('dbin'), $('dsave'), $('dsell')]) {
+for (const d of [$('dtoy'), $('dbin'), $('dsell')]) {
   d.querySelector('[data-close]').onclick = () => d.close();
   d.onclose = () => { if (!$('dtoy').open && !$('dbin').open && !$('dsell').open) edit = null; };
 }
@@ -480,13 +480,12 @@ async function autoSum(ids) {
     if (queue.length) await pause(1200);
   }
   working = false;
-  if ($('dsave').open) aiState();
   if (missed) toast(missed); else if (done) toast(done > 1 ? `${done} résumés écrits.` : 'Résumé écrit.');
 }
 $('ai').onclick = async () => {
   const e = edit, er = $('e-toy'), b = $('ai');
   const say = m => { if (edit === e) { er.textContent = m; er.hidden = false; er.scrollIntoView({ block: 'nearest' }); } };
-  if (!aiKey) { say("Ajoutez d'abord votre clé API dans « Nom du coffre et réglages », en bas de l'écran."); return; }
+  if (!aiKey) { say("Ajoutez d'abord votre clé API dans l'onglet Réglages."); return; }
   er.hidden = true; b.disabled = true; b.textContent = "L'IA regarde la photo…";
   try {
     const o = await summarize(e.blob || await photoOf(e.photo), $('name').value.trim());
@@ -498,12 +497,12 @@ const missing = () => here().filter(t => t.photo && !t.resume).map(t => t.id);
 function aiState() {
   const n = missing().length;
   $('aistate').textContent = aiKey ? 'Activés. À chaque ajout avec photo, la photo et le nom du jouet sont envoyés à Mistral, qui écrit le résumé.' : "Mistral, une IA française, peut décrire chaque jouet à partir de sa photo. La photo et le nom du jouet lui seront alors envoyés.";
-  $('keybox').hidden = $('keyon').hidden = !!aiKey; $('keyoff').hidden = !aiKey; $('aikey').value = '';
+  $('keybox').hidden = $('keyon').hidden = !!aiKey; $('keyoff').hidden = !aiKey;
   $('aiall').hidden = !aiKey || !n; $('aiall').disabled = working; $('aiall').textContent = working ? 'Résumés en cours…' : n > 1 ? `Décrire les ${n} jouets sans résumé` : 'Décrire le jouet sans résumé';
 }
-const setKey = k => { aiKey = k; try { k ? localStorage.setItem('coffre.mistral', k) : localStorage.removeItem('coffre.mistral'); } catch {} aiState(); };
+const setKey = k => { aiKey = k; try { k ? localStorage.setItem('coffre.mistral', k) : localStorage.removeItem('coffre.mistral'); } catch {} $('aikey').value = ''; aiState(); };
 $('keyon').onclick = async () => {
-  const k = $('aikey').value.trim(), er = $('e-save'), b = $('keyon');
+  const k = $('aikey').value.trim(), er = $('e-key'), b = $('keyon');
   er.hidden = true;
   if (!/^[\x21-\x7e]{16,}$/.test(k) || k.startsWith('sk-ant-')) { er.textContent = 'Collez la clé API créée sur console.mistral.ai.'; er.hidden = false; return; }
   b.disabled = true; b.textContent = 'Vérification…';
@@ -515,7 +514,8 @@ $('keyoff').onclick = () => setKey('');
 $('aiall').onclick = () => { autoSum(missing()); aiState(); };
 
 /* ---------- Sauvegarde (mode local) ---------- */
-$('backup').onclick = () => { $('e-save').hidden = true; $('myname').value = owner; $('myvinted').value = profile; aiState(); $('dsave').showModal(); };
+function fillSettings() { for (const k of ['prof', 'key', 'save']) $('e-' + k).hidden = true; $('myname').value = owner; $('myvinted').value = profile; aiState(); }
+$('fset').onsubmit = e => e.preventDefault();
 $('import').onclick = () => $('fcopy').click();
 const toData = b => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ko(r.error); r.readAsDataURL(b); });
 $('export').onclick = () => run(async () => {
@@ -544,7 +544,7 @@ $('fcopy').onchange = async () => {
     for (const b of d.bins) await S.set('bins', b.id, strip(b));
     for (const t of d.toys) { await S.set('toys', t.id, strip(t)); n++; }
   }, $('e-save'));
-  if (ok) { if (!owner && name) setOwner(name); $('dsave').close(); toast(`${many(n, 'jouet')} dans la copie restaurée.`); }
+  if (ok) { if (!owner && name) setOwner(name); $('myvinted').value = profile; go('jouets'); scrollTo(0, 0); toast(`${many(n, 'jouet')} dans la copie restaurée.`); }
 };
 if (!window.claude && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(e => console.warn(e));
 
@@ -557,7 +557,7 @@ const title = n => 'Le coffre à jouets' + of(n);
 function setOwner(n) {
   owner = String(n).trim().slice(0, 24);
   try { localStorage.setItem('coffre.name', owner); } catch {}
-  $('title').textContent = document.title = title(owner);
+  $('title').textContent = document.title = title(owner); $('myname').value = owner;
 }
 $('myname').onchange = () => setOwner($('myname').value);
 function welcome() {
@@ -579,7 +579,7 @@ function welcome() {
     document.activeElement?.blur(); w.classList.add('out'); setTimeout(() => w.remove(), 450);
   };
 }
-setOwner(owner); welcome();
+setOwner(owner); welcome(); fillSettings();
 
 /* ---------- Démarrage ---------- */
 const opts = o => Object.entries(o).map(([k, v]) => `<option value="${k}">${Array.isArray(v) ? v[0] : v}</option>`).join('');

@@ -57,7 +57,6 @@ input:not([type=checkbox]):not([type=file]),select,textarea{width:100%;min-heigh
 .minis{display:flex;margin-top:auto;padding-top:14px}.minis>*{width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--k,#fff);border:3px solid #fff;margin-right:-10px}.minis svg{padding:6px}
 .minis b{display:grid;place-items:center;font-size:14px}
 .none{padding:28px 0;max-width:54ch}.none h2{margin-bottom:8px}.none button{margin:18px 8px 0 0}
-#backup{display:block;margin:28px auto 0}
 #more{margin:24px auto 0;display:block}
 .swap{display:grid;gap:16px;margin:20px 0}
 .swap>div{border-radius:28px;padding:20px;background:var(--peach)}.swap>div+div{background:var(--sage)}
@@ -94,6 +93,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:
 .market{display:grid;gap:10px;background:var(--top);border-radius:28px;padding:20px;margin-top:28px}.market h2{font-size:20px}
 .figs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.figs div{background:#fff;border-radius:20px;padding:12px 14px;display:grid}.figs b{font:700 32px/1.1 Quicksand,sans-serif}.figs span+span{font-size:14px;color:var(--soft)}
 .line{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;text-align:left;background:#fff;border-radius:20px;padding:8px 14px 8px 8px}.line .pic{width:52px;border-radius:14px}.line b{display:block;line-height:1.25;overflow-wrap:anywhere}.line small{font-size:14px;font-weight:400;color:var(--soft)}
+#fset{padding:0;gap:16px}.set{display:grid;gap:14px;background:#fff;border-radius:28px;padding:20px}.set h3{font-size:20px}
 /* Écran d'ouverture */
 .locked,.locked body{overflow:hidden}
 #welcome{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;gap:0;padding:0;background:var(--top);overflow-y:auto;transition:opacity .4s,transform .4s}
@@ -117,6 +117,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:
     <button role="tab" id="t-jouets" aria-controls="v-jouets"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="3.500"/><circle cx="18" cy="6" r="3.500"/><circle cx="12" cy="13" r="8.500"/></svg>Jouets</button>
     <button role="tab" id="t-bacs" aria-controls="v-bacs"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2" y="5" width="20" height="5" rx="2"/><path d="M4 11.500h16L18.500 20q-.3 1-1.500 1H7q-1.200 0-1.500-1z"/></svg>Bacs</button>
     <button role="tab" id="t-rotation" aria-controls="v-rotation"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 7h11V3l6 5.500-6 5V10H4zM20 17H9v4l-6-5 6-5v3h11z"/></svg>Rotation</button>
+    <button role="tab" id="t-reglages" aria-controls="v-reglages"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.500h8.200a3 3 0 0 1 5.600 0H21v2h-4.200a3 3 0 0 1-5.600 0H3zM3 16.500h2.200a3 3 0 0 1 5.600 0H21v2H10.800a3 3 0 0 1-5.600 0H3z"/></svg>Réglages</button>
   </nav>
   <main>
     <p id="note" role="status" hidden></p>
@@ -126,7 +127,33 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:
     </section>
     <section id="v-bacs" role="tabpanel" aria-labelledby="t-bacs" hidden></section>
     <section id="v-rotation" role="tabpanel" aria-labelledby="t-rotation" hidden></section>
-    <button id="backup" class="del" hidden>Nom du coffre et réglages</button>
+    <section id="v-reglages" role="tabpanel" aria-labelledby="t-reglages" hidden><form id="fset" novalidate>
+  <h2>Réglages</h2>
+  <div class="set">
+  <label>À qui est ce coffre ?<input id="myname" maxlength="24" autocomplete="off" placeholder="Prénom"></label>
+  <label>Mon profil Vinted<input id="myvinted" inputmode="url" autocomplete="off" placeholder="Collez le lien de votre profil"></label>
+  <a class="btn" id="goprofile" target="_blank" rel="noopener" hidden>Ouvrir mon profil Vinted</a>
+  <p class="err" id="e-prof" role="alert" hidden></p>
+  </div>
+  <div class="set">
+  <h3>Résumés par l'IA</h3>
+  <p id="aistate"></p>
+  <div id="keybox"><label>Clé API Mistral<input id="aikey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Collez votre clé"></label>
+  <p class="hint keyhint">Créez un compte gratuit sur <a href="https://console.mistral.ai/" target="_blank" rel="noopener">console.mistral.ai</a>, puis une clé API. Dans les réglages de confidentialité, refusez l'usage de vos données pour l'entraînement. La clé reste sur ce téléphone et n'entre pas dans les copies.</p></div>
+  <button type="button" id="keyon">Activer les résumés</button>
+  <button type="button" id="aiall" hidden></button>
+  <button type="button" class="del" id="keyoff" hidden>Retirer la clé</button>
+  <p class="err" id="e-key" role="alert" hidden></p>
+  </div>
+  <div class="set" id="backup" hidden>
+  <h3>Sauvegarde</h3>
+  <p>Vos jouets et leurs photos sont enregistrés sur ce téléphone seulement. Gardez une copie de temps en temps, ou envoyez-la sur un autre téléphone.</p>
+  <button type="button" class="main" id="export">Créer une copie</button>
+  <button type="button" id="import">Restaurer une copie</button>
+  <p>Restaurer ajoute le contenu de la copie. Un jouet déjà présent reprend la version de la copie.</p>
+  <p class="err" id="e-save" role="alert" hidden></p>
+  </div>
+</form></section>
   </main>
 </div>
 
@@ -176,28 +203,9 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:
   <div class="foot"><button class="main" id="ssave">Enregistrer</button><button type="button" data-close>Fermer</button></div>
 </form></dialog>
 
-<dialog id="dsave" aria-labelledby="ds-h"><form id="fsave" novalidate>
-  <h2 id="ds-h">Réglages</h2>
-  <label>À qui est ce coffre ?<input id="myname" maxlength="24" autocomplete="off" placeholder="Prénom"></label>
-  <label>Mon profil Vinted<input id="myvinted" inputmode="url" autocomplete="off" placeholder="Collez le lien de votre profil"></label>
-  <a class="btn" id="goprofile" target="_blank" rel="noopener" hidden>Ouvrir mon profil Vinted</a>
-  <h3>Résumés par l'IA</h3>
-  <p id="aistate"></p>
-  <div id="keybox"><label>Clé API Mistral<input id="aikey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Collez votre clé"></label>
-  <p class="hint keyhint">Créez un compte gratuit sur <a href="https://console.mistral.ai/" target="_blank" rel="noopener">console.mistral.ai</a>, puis une clé API. Dans les réglages de confidentialité, refusez l'usage de vos données pour l'entraînement. La clé reste sur ce téléphone et n'entre pas dans les copies.</p></div>
-  <button type="button" id="keyon">Activer les résumés</button>
-  <button type="button" id="aiall" hidden></button>
-  <button type="button" class="del" id="keyoff" hidden>Retirer la clé</button>
-  <h3>Sauvegarde</h3>
-  <p>Vos jouets et leurs photos sont enregistrés sur ce téléphone seulement. Gardez une copie de temps en temps, ou envoyez-la sur un autre téléphone.</p>
-  <button type="button" class="main" id="export">Créer une copie</button>
-  <button type="button" id="import">Restaurer une copie</button>
-  <p>Restaurer ajoute le contenu de la copie. Un jouet déjà présent reprend la version de la copie.</p>
-  <div class="foot" style="flex-wrap:wrap"><p class="err" id="e-save" role="alert" hidden style="flex:1 1 100%"></p><button type="button" data-close>Fermer</button></div>
-</form></dialog>
 <input type="file" id="fcopy" accept=".json,application/json" hidden>
 <input type="file" id="file" accept="image/*" hidden><input type="file" id="files" accept="image/*" multiple hidden>
 <div id="toast" role="status" hidden></div>
-<script src="app.js?v=4cb7d883d0"></script>
+<script src="app.js?v=f6bfd1b433"></script>
 </body>
 </html>
