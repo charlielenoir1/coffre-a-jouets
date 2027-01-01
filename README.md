@@ -1,4 +1,4 @@
-# Le coffre à jouets
+# Le coffre à jouet
 
 Application pour savoir quels jouets on a, où ils sont rangés, et lesquels ressortir. Pensée pour le téléphone uniquement.
 

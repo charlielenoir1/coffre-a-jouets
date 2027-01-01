@@ -2,14 +2,14 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Le coffre à jouets</title>
+<title>Le coffre à jouet</title>
 <meta name="claude:search" content="Application en français pour inventorier et ranger les jouets d'un enfant, pensée pour le téléphone, aux tons pastel. Trois écrans : les jouets avec photo, catégorie et état, les bacs et leur contenu, et une rotation entre jouets sortis et jouets en réserve. Inventaire de jouets, toy organizer, toy rotation tracker.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#fbdfe0">
 <meta name="description" content="Retrouver, ranger et faire tourner les jouets.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Jouets">
+<meta name="apple-mobile-web-app-title" content="Coffre à jouet">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -89,7 +89,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:
 </style>
 </head>
 <body>
-<header><div class="wrap top"><div class="hi"><h1>Le coffre à jouets</h1><p id="sum">Ouverture du coffre…</p><button id="new" class="main">Ajouter un jouet</button></div><svg id="bear" viewBox="0 0 190 150" aria-hidden="true"><path d="M128 150v-38q0-26 24-26t24 26v38z" fill="#fff"/><path d="M139 66q-14-46 0-50 12 0 11 46zM155 62q0-48 13-46 12 6-3 50z" fill="#fff"/><path d="M142 58q-7-32-1-34 5 2 5 34zM159 58q1-34 6-34 5 4-1 34z" fill="#f6b9c3"/><ellipse cx="152" cy="80" rx="28" ry="25" fill="#fff"/><circle cx="143" cy="78" r="3" fill="#4a2c3b"/><circle cx="162" cy="78" r="3" fill="#4a2c3b"/><path d="M149 86h7l-3.500 4z" fill="#d97b92"/><circle cx="35" cy="42" r="17" fill="#d99f84"/><circle cx="99" cy="42" r="17" fill="#d99f84"/><circle cx="35" cy="42" r="9" fill="#f5cdb9"/><circle cx="99" cy="42" r="9" fill="#f5cdb9"/><path d="M22 150q0-46 45-46t45 46z" fill="#d99f84"/><ellipse cx="67" cy="150" rx="25" ry="28" fill="#f5cdb9"/><ellipse cx="67" cy="73" rx="46" ry="41" fill="#e3ad93"/><ellipse cx="67" cy="87" rx="20" ry="16" fill="#fbe3d7"/><circle cx="48" cy="69" r="4" fill="#4a2c3b"/><circle cx="86" cy="69" r="4" fill="#4a2c3b"/><ellipse cx="67" cy="80" rx="7" ry="5" fill="#4a2c3b"/><path d="M60 89q7 6 14 0" fill="none" stroke="#4a2c3b" stroke-width="2.500" stroke-linecap="round"/><circle cx="36" cy="82" r="7" fill="#f2a79e"/><circle cx="98" cy="82" r="7" fill="#f2a79e"/><path d="M67 113l-20-10v21zM67 113l20-10v21z" fill="#b23f68"/><circle cx="67" cy="113" r="6" fill="#d97b92"/></svg></div></header>
+<header><div class="wrap top"><div class="hi"><h1>Le coffre à jouet</h1><p id="sum">Ouverture du coffre…</p><button id="new" class="main">Ajouter un jouet</button></div><svg id="bear" viewBox="0 0 190 150" aria-hidden="true"><path d="M128 150v-38q0-26 24-26t24 26v38z" fill="#fff"/><path d="M139 66q-14-46 0-50 12 0 11 46zM155 62q0-48 13-46 12 6-3 50z" fill="#fff"/><path d="M142 58q-7-32-1-34 5 2 5 34zM159 58q1-34 6-34 5 4-1 34z" fill="#f6b9c3"/><ellipse cx="152" cy="80" rx="28" ry="25" fill="#fff"/><circle cx="143" cy="78" r="3" fill="#4a2c3b"/><circle cx="162" cy="78" r="3" fill="#4a2c3b"/><path d="M149 86h7l-3.500 4z" fill="#d97b92"/><circle cx="35" cy="42" r="17" fill="#d99f84"/><circle cx="99" cy="42" r="17" fill="#d99f84"/><circle cx="35" cy="42" r="9" fill="#f5cdb9"/><circle cx="99" cy="42" r="9" fill="#f5cdb9"/><path d="M22 150q0-46 45-46t45 46z" fill="#d99f84"/><ellipse cx="67" cy="150" rx="25" ry="28" fill="#f5cdb9"/><ellipse cx="67" cy="73" rx="46" ry="41" fill="#e3ad93"/><ellipse cx="67" cy="87" rx="20" ry="16" fill="#fbe3d7"/><circle cx="48" cy="69" r="4" fill="#4a2c3b"/><circle cx="86" cy="69" r="4" fill="#4a2c3b"/><ellipse cx="67" cy="80" rx="7" ry="5" fill="#4a2c3b"/><path d="M60 89q7 6 14 0" fill="none" stroke="#4a2c3b" stroke-width="2.500" stroke-linecap="round"/><circle cx="36" cy="82" r="7" fill="#f2a79e"/><circle cx="98" cy="82" r="7" fill="#f2a79e"/><path d="M67 113l-20-10v21zM67 113l20-10v21z" fill="#b23f68"/><circle cx="67" cy="113" r="6" fill="#d97b92"/></svg></div></header>
 <div class="wrap">
   <nav role="tablist" aria-label="Vues">
     <button role="tab" id="t-jouets" aria-controls="v-jouets"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="3.500"/><circle cx="18" cy="6" r="3.500"/><circle cx="12" cy="13" r="8.500"/></svg>Jouets</button>

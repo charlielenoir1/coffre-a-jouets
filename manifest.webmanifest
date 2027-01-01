@@ -1,6 +1,6 @@
 {
-  "name": "Le coffre à jouets",
-  "short_name": "Jouets",
+  "name": "Le coffre à jouet",
+  "short_name": "Coffre à jouet",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
