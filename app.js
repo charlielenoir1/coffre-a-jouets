@@ -19,7 +19,8 @@ const CATS = {
   exterieur: ['Plein air', '#e7f0cf', '<circle cx="24" cy="24" r="19" fill="#fff"/><path d="M24 24V5a19 19 0 0 1 16.500 9.500zM24 24l16.500 9.500A19 19 0 0 1 24 43zM24 24L7.500 33.500a19 19 0 0 1 0-19z" fill="#ef9f8a"/><circle cx="24" cy="24" r="4" fill="#eeba55"/>'],
   autre: ['Autre', '#f2e4e6', '<rect x="7" y="20" width="34" height="23" rx="4" fill="#e9a1ad"/><rect x="4" y="13" width="40" height="10" rx="4" fill="#d97b92"/><path d="M21 13h6v30h-6z" fill="#fff"/><path d="M24 13Q10 12 14 5t10 8q6-15 10-8t-10 8z" fill="#b23f68"/>']
 };
-const STS = { jeu: 'Sorti', reserve: 'En réserve', prete: 'Prêté', donner: 'À donner' };
+const STS = { jeu: 'Sorti', reserve: 'En réserve', prete: 'Prêté', donner: 'À donner', vendre: 'À vendre', vendu: 'Vendu' };
+const CONDS = ['Neuf avec étiquette', 'Neuf sans étiquette', 'Très bon état', 'Bon état', 'Satisfaisant'];
 const COLS = [['#fad3da', 'Rose'], ['#fdeab5', 'Miel'], ['#d3e4f5', 'Bleu'], ['#d5e7d1', 'Sauge'], ['#ffdcc8', 'Pêche'], ['#e4daf4', 'Lilas']];
 const START = [['Doudous', 0], ['Construction', 1], ['Poupées', 5], ['Livres', 2], ['Jeux et puzzles', 3], ['Dessin', 4]];
 const HEART = svg('<path fill="currentColor" d="M24 41C-4 22 13 2 24 15 35 2 52 22 24 41z"/>');
@@ -74,6 +75,8 @@ const skip = new Set();
 let edit = null;      // { kind:'toy'|'bin', id, color, photo, blob }
 let busy = false;
 const ready = () => S && fresh.toys && fresh.bins;
+const here = () => toys.filter(t => t.status !== 'vendu');
+const euro = n => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(n) ? 0 : 2 });
 const binOf = t => bins.find(b => b.id === t.bin);
 const label = t => t.name || 'À nommer';
 const days = t => Math.max(0, Math.floor((Date.now() - (t.since || Date.now())) / 864e5));
@@ -96,7 +99,7 @@ function render() {
   $('new').disabled = !ok;
   if (ok) {
     const c = k => toys.filter(t => t.status === k).length;
-    $('sum').textContent = toys.length ? `${many(toys.length, 'jouet')}, dont ${many(c('jeu'), 'sorti')} et ${c('reserve')} en réserve` : 'Le coffre est encore vide.';
+    $('sum').textContent = here().length ? `${many(here().length, 'jouet')}, dont ${many(c('jeu'), 'sorti')} et ${c('reserve')} en réserve` : 'Le coffre est encore vide.';
   }
   boxes(ok); list(ok); rotation(ok);
   for (const v of TABS) { $('v-' + v).hidden = ui.tab !== v; $('t-' + v).setAttribute('aria-selected', ui.tab === v); }
@@ -105,20 +108,20 @@ const mini = t => t.photo ? `<img src="${esc(S.url(t.photo))}" alt="">` : cat(t)
 function boxes(ok) {
   if (!ok) { put($('v-bacs'), ''); return; }
   const box = (id, name, room, col, ts) => `<button class="box" id="b-${esc(id)}" data-bin="${esc(id)}" style="--c:${col}"><h3>${esc(name)}</h3><p>${room ? esc(room) + '<br>' : ''}${ts.length ? many(ts.length, 'jouet') : 'Vide'}</p><span class="minis">${ts.slice(0, 3).map(mini).join('')}${ts.length > 3 ? `<b>+${ts.length - 3}</b>` : ''}</span></button>`;
-  const lost = toys.filter(t => !binOf(t));
+  const lost = here().filter(t => !binOf(t));
   put($('v-bacs'), bins.length
-    ? `<div class="head" style="margin-top:0"><div><h2>Où sont les jouets ?</h2></div><button id="addbin">Nouveau bac</button></div><div id="bins">${bins.map(b => box(b.id, b.name, b.room, (COLS[b.color] || COLS[0])[0], toys.filter(t => t.bin === b.id))).join('')}${lost.length ? box('-', 'Sans bac', 'À ranger quelque part', '#fff', lost) : ''}</div>`
+    ? `<div class="head" style="margin-top:0"><div><h2>Où sont les jouets ?</h2></div><button id="addbin">Nouveau bac</button></div><div id="bins">${bins.map(b => box(b.id, b.name, b.room, (COLS[b.color] || COLS[0])[0], here().filter(t => t.bin === b.id))).join('')}${lost.length ? box('-', 'Sans bac', 'À ranger quelque part', '#fff', lost) : ''}</div>`
     : `<div class="none"><h2>Aucun bac pour l'instant</h2><p>Partez de six bacs courants (${START.map(s => s[0].toLowerCase()).join(', ')}), à renommer ensuite, ou créez les vôtres.</p><button class="main" id="seed">Créer ces six bacs</button><button id="addbin">Créer mon propre bac</button></div>`);
 }
 function filters() {
-  const used = Object.keys(CATS).filter(k => k === ui.cat || toys.some(t => t.cat === k)), sts = Object.keys(STS).filter(k => k === ui.st || toys.some(t => t.status === k));
+  const used = Object.keys(CATS).filter(k => k === ui.cat || (ui.st === 'vendu' ? toys : here()).some(t => t.cat === k)), sts = Object.keys(STS).filter(k => k === ui.st || toys.some(t => t.status === k));
   $('filters').hidden = !toys.length;
   put($('cats'), used.length < 2 && !ui.cat ? '' : used.map(k => `<button id="k-${k}" data-cat="${k}" aria-pressed="${ui.cat === k}" style="--k:${CATS[k][1]}">${svg(CATS[k][2])}${CATS[k][0]}</button>`).join(''));
-  put($('states'), sts.length < 2 && !ui.st ? '' : [['', 'Tous'], ...sts.map(k => [k, STS[k]])].map(([k, l]) => `<button id="e-${k || 'tous'}" data-st="${k}" aria-pressed="${ui.st === k}">${l}</button>`).join(''));
+  put($('states'), sts.length < 2 && !ui.st && sts[0] !== 'vendu' ? '' : [['', 'Tous'], ...sts.map(k => [k, STS[k]])].map(([k, l]) => `<button id="e-${k || 'tous'}" data-st="${k}" aria-pressed="${ui.st === k}">${l}</button>`).join(''));
 }
 function matches() {
   const q = fold(ui.q).split(/\s+/).filter(Boolean);
-  return toys.filter(t => (!ui.cat || t.cat === ui.cat) && (!ui.st || t.status === ui.st)
+  return toys.filter(t => (!ui.cat || t.cat === ui.cat) && (ui.st ? t.status === ui.st : t.status !== 'vendu')
     && (!ui.bin || (ui.bin === '-' ? !binOf(t) : t.bin === ui.bin))
     && q.every(w => fold([t.name, t.memo, t.who, cat(t)[0], binOf(t)?.name, binOf(t)?.room].join(' ')).includes(w)))
     .sort((a, b) => !!a.name - !!b.name || label(a).localeCompare(label(b), 'fr'));
@@ -128,14 +131,14 @@ function list(ok) {
   filters();
   const b = bins.find(x => x.id === ui.bin), m = matches(), only = b && !ui.q && !ui.cat && !ui.st;
   const any = ui.q || ui.cat || ui.st || ui.bin;
-  put($('place'), !toys.length && !b ? '' : `<div class="head"><div>${b ? `<h2>${esc(b.name)}</h2>` : ui.bin === '-' ? '<h2>Sans bac</h2>' : ''}<p>${b?.room ? esc(b.room) + ', ' : ''}${many(m.length, 'jouet')}</p></div>${b ? '<button id="editbin">Modifier le bac</button>' : ''}${any ? '<button id="clear">Tout voir</button>' : ''}</div>`);
+  put($('place'), !toys.length && !b ? '' : `<div class="head"><div>${b ? `<h2>${esc(b.name)}</h2>` : ui.bin === '-' ? '<h2>Sans bac</h2>' : ''}<p>${b?.room ? esc(b.room) + ', ' : ''}${many(m.length, 'jouet')}${ui.st === 'vendu' && m.some(t => t.sale?.price) ? ' pour ' + euro(m.reduce((s, t) => s + (t.sale?.price || 0), 0)) : ''}</p></div>${b ? '<button id="editbin">Modifier le bac</button>' : ''}${any ? '<button id="clear">Tout voir</button>' : ''}</div>`);
   let empty = '';
   if (!toys.length && !b) empty = `<div class="none"><h2>Quel jouet entre en premier ?</h2><p>${S.photos ? 'Le plus rapide : photographiez les jouets un par un, puis choisissez toutes les photos ensemble. Vous les nommerez après.' : 'Ajoutez-les un par un.'}</p>${S.photos ? '<button class="main" id="bulk2">Partir de mes photos</button>' : ''}${bins.length ? '' : '<button id="tobins">Préparer les bacs</button>'}</div>`;
   else if (!m.length) empty = `<div class="none"><h2>${only ? 'Ce bac est vide' : 'Aucun jouet trouvé'}</h2><p>${only ? 'Le prochain jouet ajouté ira directement dedans.' : 'Essayez un autre mot ou retirez un filtre.'}</p></div>`;
   $('list').style.display = empty ? 'block' : '';
   put($('list'), empty || m.slice(0, shown).map(t => {
     const id = esc(t.id), o = t.status === 'jeu', w = binOf(t);
-    return `<article class="toy">${pic(t, 'button', `id="o-${id}" data-open="${id}" aria-label="Modifier ${esc(label(t))}"`)}<h3>${esc(label(t))}</h3><p>${w ? esc(w.name) : 'Sans bac'} · ${t.status === 'prete' && t.who ? 'Prêté à ' + esc(t.who) : STS[t.status] || ''}</p><button class="go" id="g-${id}" data-flip="${id}">${o ? 'Ranger' : t.status === 'prete' ? 'Rendu' : 'Sortir'}</button></article>`;
+    return `<article class="toy">${pic(t, 'button', `id="o-${id}" data-open="${id}" aria-label="Modifier ${esc(label(t))}"`)}<h3>${esc(label(t))}</h3><p>${w ? esc(w.name) : 'Sans bac'} · ${t.status === 'prete' && t.who ? 'Prêté à ' + esc(t.who) : STS[t.status] || ''}${/^vend/.test(t.status) && t.sale?.price ? ' ' + euro(t.sale.price) : ''}</p><button class="go" id="g-${id}" ${/^vend/.test(t.status) ? 'data-sell' : 'data-flip'}="${id}">${/^vend/.test(t.status) ? 'Annonce' : o ? 'Ranger' : t.status === 'prete' ? 'Rendu' : 'Sortir'}</button></article>`;
   }).join(''));
   $('more').hidden = !!empty || m.length <= shown;
 }
@@ -171,7 +174,7 @@ const why = e => e?.code === 'quota_exceeded' ? "L'espace de stockage est plein.
   : e?.photo || e?.copy ? e.message : "L'enregistrement a échoué. Vérifiez la connexion et réessayez.";
 async function run(f, errEl) {
   if (busy) return false;
-  busy = true; const bs = ['save', 'again', 'bsave', 'deltoy', 'delbin'].map($); bs.forEach(b => b.disabled = true);
+  busy = true; const bs = ['save', 'again', 'bsave', 'deltoy', 'delbin', 'sell', 'ssave', 'sold'].map($); bs.forEach(b => b.disabled = true);
   if (errEl) errEl.hidden = true;
   try { await f(); return true; }
   catch (e) { console.error(e); if (errEl) { errEl.textContent = why(e); errEl.hidden = false; } else toast(why(e)); return false; }
@@ -230,25 +233,27 @@ function openToy(t, draft) {
   if ($('bin').selectedIndex < 0) $('bin').value = '';
   $('fav').checked = draft ? draft.fav : !!v.fav;
   $('dt-h').textContent = t ? 'Modifier le jouet' : 'Nouveau jouet';
-  $('deltoy').hidden = !t; $('again').hidden = !!t; $('photo').hidden = !S.photos; $('bulk').hidden = !!t || !S.photos; $('e-toy').hidden = true;
+  $('deltoy').hidden = $('sell').hidden = !t; $('again').hidden = !!t; $('photo').hidden = !S.photos; $('bulk').hidden = !!t || !S.photos; $('e-toy').hidden = true;
   $('lwho').hidden = $('status').value !== 'prete';
   preview(); if (!$('dtoy').open) $('dtoy').showModal();
   if (!t || !t.name) $('name').focus();
 }
-async function saveToy(more) {
+async function saveToy(more, sell) {
   const e = edit, old = toys.find(t => t.id === e.id), name = $('name').value.trim(), er = $('e-toy');
   if (!name) { er.textContent = 'Donnez un nom au jouet.'; er.hidden = false; $('name').focus(); return; }
   const st = $('status').value, age = $('age').value === '' ? null : Math.min(18, Math.max(0, Math.round(+$('age').value) || 0));
-  const v = { name, cat: $('cat').value, bin: $('bin').value, status: st, since: old?.status === st && old.since ? old.since : Date.now(), age, who: st === 'prete' ? $('who').value.trim() : '', memo: $('memo').value.trim(), fav: $('fav').checked };
+  const v = { name, cat: $('cat').value, bin: $('bin').value, status: st, since: old?.status === st && old.since ? old.since : Date.now(), age, who: st === 'prete' ? $('who').value.trim() : '', memo: $('memo').value.trim(), fav: $('fav').checked, ...(old?.sale ? { sale: old.sale } : {}) };
+  let saved;
   const ok = await run(async () => {
     let photo = e.photo;
     if (e.blob) photo = await S.addPhoto(e.blob);
-    try { await S.set('toys', e.id || newId(), { ...v, photo }); } catch (x) { if (e.blob) killPhoto(photo); throw x; }
+    try { saved = { ...v, photo, id: e.id || newId() }; await S.set('toys', saved.id, strip(saved)); } catch (x) { if (e.blob) killPhoto(photo); throw x; }
     if (old?.photo && old.photo !== photo) killPhoto(old.photo);
   }, er);
   if (!ok) return;
   ui.lastCat = v.cat; ui.lastBin = v.bin;
-  if (more) { openToy(null); $('bin').value = v.bin; toast(`${name} est dans le coffre.`); }
+  if (sell) { $('dtoy').close(); openSell(saved); }
+  else if (more) { openToy(null); $('bin').value = v.bin; toast(`${name} est dans le coffre.`); }
   else { $('dtoy').close(); toast(old ? 'Modifications enregistrées.' : `${name} est dans le coffre.`); }
 }
 function colors() {
@@ -260,6 +265,69 @@ function openBin(b, draft) {
   $('db-h').textContent = b ? 'Modifier le bac' : 'Nouveau bac'; $('delbin').hidden = !b; $('e-bin').hidden = true;
   colors(); $('dbin').showModal(); if (!b) $('bname').focus();
 }
+
+/* ---------- Vente : Vinted n'ouvre pas son API aux particuliers, on prépare donc l'annonce à coller ---------- */
+const vinted = s => {  // garde seulement une adresse vinted.*, même au milieu d'un texte partagé
+  try { const u = new URL(/(https:\/\/|www\.)\S+/i.exec(s)[0].replace(/^www/i, 'https://www')); return u.protocol === 'https:' && /^(www\.)?vinted\.(fr|be|lu|com|co\.uk|ie|es|it|de|at|nl|pt|pl|cz|sk|hu|ro|hr|gr|lt|se|dk|fi)$/.test(u.hostname) ? u.href : ''; } catch { return ''; }
+};
+const link = (el, url) => { el.hidden = !url; if (url) el.href = url; else el.removeAttribute('href'); };
+const describe = t => [$('stitle').value.trim() + ($('sbrand').value.trim() ? `, marque ${$('sbrand').value.trim()}` : '') + '.', `État : ${$('scond').value.toLowerCase()}.`, t.age != null ? `À partir de ${many(t.age, 'an')}.` : '', t.memo].filter(Boolean).join('\n');
+function openSell(t) {
+  const s = t.sale || {};
+  edit = { kind: 'sell', id: t.id, auto: '' };
+  const e = edit;
+  $('stitle').value = s.title ?? t.name; $('scond').value = CONDS.includes(s.cond) ? s.cond : 'Très bon état';
+  $('sprice').value = s.price != null ? String(s.price).replace('.', ',') : ''; $('sbrand').value = s.brand || ''; $('slink').value = s.link || '';
+  $('sdesc').value = s.desc ?? (e.auto = describe(t));
+  if (s.desc === describe(t)) e.auto = s.desc;
+  $('spv').outerHTML = pic(t, 'div', 'id="spv"'); link($('sview'), vinted(s.link));
+  $('sphoto').hidden = !t.photo; $('sold').hidden = t.status === 'vendu'; $('e-sell').hidden = true;
+  if (t.photo) (S.getPhoto ? S.getPhoto(t.photo) : fetch(S.url(t.photo)).then(r => r.blob())).then(b => { e.blob = b; }).catch(() => {});
+  $('dsell').showModal(); $('dsell').scrollTop = 0;
+}
+function saveSell(sold) {
+  const t = toys.find(x => x.id === edit?.id), er = $('e-sell'), raw = $('sprice').value.replace(/[€\s]/g, '').replace(',', '.');
+  const bad = m => { er.textContent = m; er.hidden = false; er.scrollIntoView({ block: 'nearest' }); return false; };
+  if (!t) return bad("Ce jouet n'existe plus.");
+  if (raw && !/^\d{1,5}(\.\d{1,2})?$/.test(raw)) return bad('Écrivez le prix en chiffres, par exemple 8 ou 8,50.');
+  const l = $('slink').value.trim(), url = vinted(l);
+  if (l && !url) return bad("Ce lien ne vient pas de Vinted. Dans l'annonce, touchez Partager puis Copier le lien.");
+  const status = sold || t.status === 'vendu' ? 'vendu' : 'vendre';
+  return run(() => S.update('toys', t.id, { status, since: t.status === status ? t.since || Date.now() : Date.now(), who: '', sale: { title: $('stitle').value.trim(), cond: $('scond').value, price: raw ? +raw : null, brand: $('sbrand').value.trim(), desc: $('sdesc').value.trim(), link: url } }), er);
+}
+$('fsell').oninput = e => {
+  const t = toys.find(x => x.id === edit?.id);
+  if (t && ['stitle', 'scond', 'sbrand'].includes(e.target.id) && edit.auto && $('sdesc').value === edit.auto) $('sdesc').value = edit.auto = describe(t);
+  if (e.target.id === 'slink') link($('sview'), vinted($('slink').value));
+};
+$('fsell').onsubmit = async e => { e.preventDefault(); if (await saveSell()) { $('dsell').close(); toast('Annonce enregistrée.'); } };
+$('sopen').onclick = () => { saveSell(); };
+$('sold').onclick = async () => {
+  const t = toys.find(x => x.id === edit?.id), old = t && strip(t);
+  if (await saveSell(true)) { $('dsell').close(); toast(`${label(t)} est vendu.`, () => S.set('toys', t.id, old)); }
+};
+$('sphoto').onclick = async () => {
+  const b = edit?.blob; if (!b) { said('La photo se charge, réessayez.'); return; }
+  const f = new File([b], 'jouet.jpg', { type: b.type || 'image/jpeg' });
+  try {
+    if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  } catch (x) { if (x.name !== 'AbortError') said("La photo n'a pas pu être enregistrée."); }
+};
+const said = m => { $('e-sell').textContent = m; $('e-sell').hidden = false; };
+for (const b of document.querySelectorAll('[data-copy]')) b.onclick = async () => {
+  const f = $(b.dataset.copy), was = b.dataset.was ||= b.textContent;
+  try { await navigator.clipboard.writeText(f.value); b.textContent = 'Copié'; setTimeout(() => { b.textContent = was; }, 1800); }
+  catch { f.focus(); f.select(); said('Copie impossible. Le texte est sélectionné : copiez-le à la main.'); }
+};
+let profile = '';
+function setProfile(s) { profile = vinted(s); try { localStorage.setItem('coffre.vinted', profile); } catch {} link($('goprofile'), profile); }
+try { setProfile(localStorage.getItem('coffre.vinted') || ''); } catch {}
+$('myvinted').onchange = () => {
+  const s = $('myvinted').value.trim(); setProfile(s);
+  $('e-save').hidden = !s || !!profile; $('e-save').textContent = "Ce lien ne vient pas de Vinted. Collez l'adresse de votre profil.";
+};
 
 /* ---------- Actions ---------- */
 function go(tab) { ui.tab = tab; if (location.hash !== '#' + tab) location.hash = tab; render(); }
@@ -276,6 +344,7 @@ $('cat').onchange = () => preview();
 $('status').onchange = () => { $('lwho').hidden = $('status').value !== 'prete'; };
 $('ftoy').onsubmit = e => { e.preventDefault(); saveToy(false); };
 $('again').onclick = () => saveToy(true);
+$('sell').onclick = () => saveToy(false, true);
 $('deltoy').onclick = async () => {
   const t = toys.find(x => x.id === edit.id);
   if (t && await run(() => S.del('toys', t.id), $('e-toy'))) { $('dtoy').close(); toast(`${label(t)} supprimé.`, () => S.set('toys', t.id, strip(t)), t.photo && (() => killPhoto(t.photo))); }
@@ -287,13 +356,13 @@ $('fbin').onsubmit = async e => {
   if (await run(() => S.set('bins', edit.id || newId(), { name, room: $('room').value.trim(), color: edit.color, at: old?.at || Date.now() }), er)) { $('dbin').close(); toast(`Bac « ${name} » enregistré.`); }
 };
 $('delbin').onclick = async () => {  // les jouets gardent l'id du bac : annuler les y remet
-  const b = bins.find(x => x.id === edit.id), n = toys.filter(t => t.bin === b?.id).length;
+  const b = bins.find(x => x.id === edit.id), n = here().filter(t => t.bin === b?.id).length;
   if (b && await run(() => S.del('bins', b.id), $('e-bin'))) { ui.bin = ''; $('dbin').close(); render(); toast(`Bac supprimé.${n ? ` ${many(n, 'jouet')} sans bac.` : ''}`, () => S.set('bins', b.id, strip(b))); }
 };
 $('cols').onclick = e => { const c = e.target.dataset.col; if (c) { edit.color = +c; colors(); $('c-' + c).focus(); } };
-for (const d of [$('dtoy'), $('dbin'), $('dsave')]) {
+for (const d of [$('dtoy'), $('dbin'), $('dsave'), $('dsell')]) {
   d.querySelector('[data-close]').onclick = () => d.close();
-  d.onclose = () => { if (!$('dtoy').open && !$('dbin').open) edit = null; };
+  d.onclose = () => { if (!$('dtoy').open && !$('dbin').open && !$('dsell').open) edit = null; };
 }
 const seed = () => run(async () => { const at = Date.now(); for (const [i, [name, color]] of START.entries()) await S.set('bins', newId(), { name, room: '', color, at: at + i }); });
 $('v-bacs').onclick = e => {
@@ -316,6 +385,7 @@ $('place').onclick = e => {
 $('list').onclick = e => {
   const o = e.target.closest('[data-open]'), f = e.target.closest('[data-flip]');
   if (o) openToy(toys.find(t => t.id === o.dataset.open));
+  else if (e.target.closest('[data-sell]')) openSell(toys.find(t => t.id === e.target.closest('[data-sell]').dataset.sell));
   else if (f) move([toys.find(t => t.id === f.dataset.flip)]);
   else if (e.target.id === 'bulk2') $('files').click();
   else if (e.target.id === 'tobins') go('bacs');
@@ -336,7 +406,7 @@ $('q').oninput = () => { ui.q = $('q').value; shown = 120; render(); };
 $('more').onclick = () => { shown += 120; render(); };
 
 /* ---------- Sauvegarde (mode local) ---------- */
-$('backup').onclick = () => { $('e-save').hidden = true; $('myname').value = owner; $('dsave').showModal(); };
+$('backup').onclick = () => { $('e-save').hidden = true; $('myname').value = owner; $('myvinted').value = profile; $('dsave').showModal(); };
 $('import').onclick = () => $('fcopy').click();
 const toData = b => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ko(r.error); r.readAsDataURL(b); });
 $('export').onclick = () => run(async () => {
@@ -344,7 +414,7 @@ $('export').onclick = () => run(async () => {
   for (const t of toys) { const b = t.photo && await S.getPhoto(t.photo); if (b) photos[t.photo] = await toData(b); }
   const d = new Date(), day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'coffre-a-jouets', v: 1, name: owner, bins, toys, photos })], { type: 'application/json' }));
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'coffre-a-jouets', v: 1, name: owner, vinted: profile, bins, toys, photos })], { type: 'application/json' }));
   a.download = `jouets-${day}.json`; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }, $('e-save'));
@@ -357,6 +427,7 @@ $('fcopy').onchange = async () => {
     const good = a => Array.isArray(a) && a.every(x => x && typeof x.id === 'string' && /^[\w-]{1,60}$/.test(x.id));
     if (d?.app !== 'coffre-a-jouets' || !good(d.bins) || !good(d.toys)) throw { copy: 1, message: "Ce fichier n'est pas une copie du coffre à jouets." };
     if (typeof d.name === 'string') name = d.name;
+    if (!profile && d.vinted) setProfile(d.vinted);
     for (const [id, s] of Object.entries(d.photos || {})) {
       const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(s);
       if (m) await S.putPhoto(id, new Blob([Uint8Array.from(atob(m[2]), c => c.charCodeAt(0))], { type: m[1] }));
@@ -403,7 +474,7 @@ setOwner(owner); welcome();
 
 /* ---------- Démarrage ---------- */
 const opts = o => Object.entries(o).map(([k, v]) => `<option value="${k}">${Array.isArray(v) ? v[0] : v}</option>`).join('');
-$('cat').innerHTML = opts(CATS); $('status').innerHTML = opts(STS);
+$('cat').innerHTML = opts(CATS); $('status').innerHTML = opts(STS); $('scond').innerHTML = CONDS.map(c => `<option>${c}</option>`).join('');
 try { ui.n = Math.min(20, Math.max(1, +localStorage.getItem('rotation-n') || 5)); } catch {}
 const note = m => { $('note').textContent = m; $('note').hidden = !m; };
 
