@@ -54,6 +54,8 @@ async function localStore() {
   const set = async (c, id, v) => { await tx(c, 'readwrite', s => s.put({ ...v, id }, id)); await tell(c); };
   return {
     photos: true, local: true, set,
+    getPhoto: id => tx('photos', 'readonly', s => s.get(id)),
+    putPhoto: async (id, b) => { await tx('photos', 'readwrite', s => s.put(b, id)); if (urls[id]) URL.revokeObjectURL(urls[id]); urls[id] = URL.createObjectURL(b); },
     watch: (c, ok, ko) => { subs[c] = ok; tell(c).catch(ko); },
     update: async (c, id, v) => set(c, id, { ...await tx(c, 'readonly', s => s.get(id)), ...v }),
     del: async (c, id) => { await tx(c, 'readwrite', s => s.delete(id)); await tell(c); },
@@ -166,7 +168,7 @@ function toast(msg, undo, done) {
 }
 const why = e => e?.code === 'quota_exceeded' ? "L'espace de stockage est plein. Supprimez des jouets ou des photos."
   : e?.code === 'invalid_argument' ? "Enregistrement refusé : vous n'avez peut-être pas le droit de modifier ce coffre."
-  : e?.photo ? e.message : "L'enregistrement a échoué. Vérifiez la connexion et réessayez.";
+  : e?.photo || e?.copy ? e.message : "L'enregistrement a échoué. Vérifiez la connexion et réessayez.";
 async function run(f, errEl) {
   if (busy) return false;
   busy = true; const bs = ['save', 'again', 'bsave', 'deltoy', 'delbin'].map($); bs.forEach(b => b.disabled = true);
@@ -262,7 +264,7 @@ function openBin(b, draft) {
 /* ---------- Actions ---------- */
 function go(tab) { ui.tab = tab; if (location.hash !== '#' + tab) location.hash = tab; render(); }
 addEventListener('hashchange', () => { if (TABS.includes(location.hash.slice(1))) { ui.tab = location.hash.slice(1); render(); } });
-for (const v of TABS) $('t-' + v).onclick = () => { if (v === 'jouets' && ui.tab === v) ui.bin = ''; go(v); };
+for (const v of TABS) $('t-' + v).onclick = () => { if (v === 'jouets' && ui.tab === v) ui.bin = ''; go(v); scrollTo(0, 0); };
 $('new').onclick = () => openToy(null);
 $('bulk').onclick = () => { $('files').click(); $('dtoy').close(); }; $('pick').onclick = () => $('file').click();
 $('file').onchange = async () => {
@@ -289,7 +291,7 @@ $('delbin').onclick = async () => {  // les jouets gardent l'id du bac : annuler
   if (b && await run(() => S.del('bins', b.id), $('e-bin'))) { ui.bin = ''; $('dbin').close(); render(); toast(`Bac supprimé.${n ? ` ${many(n, 'jouet')} sans bac.` : ''}`, () => S.set('bins', b.id, strip(b))); }
 };
 $('cols').onclick = e => { const c = e.target.dataset.col; if (c) { edit.color = +c; colors(); $('c-' + c).focus(); } };
-for (const d of [$('dtoy'), $('dbin')]) {
+for (const d of [$('dtoy'), $('dbin'), $('dsave')]) {
   d.querySelector('[data-close]').onclick = () => d.close();
   d.onclose = () => { if (!$('dtoy').open && !$('dbin').open) edit = null; };
 }
@@ -333,6 +335,38 @@ $('v-rotation').onchange = e => { const id = e.target.dataset.skip; if (id) { e.
 $('q').oninput = () => { ui.q = $('q').value; shown = 120; render(); };
 $('more').onclick = () => { shown += 120; render(); };
 
+/* ---------- Sauvegarde (mode local) ---------- */
+$('backup').onclick = () => { $('e-save').hidden = true; $('dsave').showModal(); };
+$('import').onclick = () => $('fcopy').click();
+const toData = b => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ko(r.error); r.readAsDataURL(b); });
+$('export').onclick = () => run(async () => {
+  const photos = {};
+  for (const t of toys) { const b = t.photo && await S.getPhoto(t.photo); if (b) photos[t.photo] = await toData(b); }
+  const d = new Date(), day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'coffre-a-jouets', v: 1, bins, toys, photos })], { type: 'application/json' }));
+  a.download = `jouets-${day}.json`; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}, $('e-save'));
+$('fcopy').onchange = async () => {
+  const f = $('fcopy').files[0]; $('fcopy').value = '';
+  if (!f) return;
+  let n = 0;
+  const ok = await run(async () => {
+    let d; try { d = JSON.parse(await f.text()); } catch {}
+    const good = a => Array.isArray(a) && a.every(x => x && typeof x.id === 'string' && /^[\w-]{1,60}$/.test(x.id));
+    if (d?.app !== 'coffre-a-jouets' || !good(d.bins) || !good(d.toys)) throw { copy: 1, message: "Ce fichier n'est pas une copie du coffre à jouets." };
+    for (const [id, s] of Object.entries(d.photos || {})) {
+      const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(s);
+      if (m) await S.putPhoto(id, new Blob([Uint8Array.from(atob(m[2]), c => c.charCodeAt(0))], { type: m[1] }));
+    }
+    for (const b of d.bins) await S.set('bins', b.id, strip(b));
+    for (const t of d.toys) { await S.set('toys', t.id, strip(t)); n++; }
+  }, $('e-save'));
+  if (ok) { $('dsave').close(); toast(`${many(n, 'jouet')} dans la copie restaurée.`); }
+};
+if (!window.claude && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
+
 /* ---------- Démarrage ---------- */
 const opts = o => Object.entries(o).map(([k, v]) => `<option value="${k}">${Array.isArray(v) ? v[0] : v}</option>`).join('');
 $('cat').innerHTML = opts(CATS); $('status').innerHTML = opts(STS);
@@ -368,10 +402,10 @@ async function start() {
     const [db, assets] = await Promise.all([claude.use('db'), claude.use('assets')]);
     if (!db) { clearTimeout(late); note("Impossible d'ouvrir le coffre ici. Connectez-vous à Claude, puis rouvrez la page."); return; }
     S = remoteStore(db, assets);
-  } else S = await localStore();
+  } else { S = await localStore(); $('backup').hidden = false; navigator.storage?.persist?.().catch(() => {}); }
   const sub = (c, f) => S.watch(c, (rows, cached) => {
     f(rows);
-    if (!cached) { fresh[c] = true; if (ready()) { clearTimeout(late); note(S.local ? 'Mode local : ce coffre est enregistré uniquement dans ce navigateur.' : ''); } }
+    if (!cached) { fresh[c] = true; if (ready()) { clearTimeout(late); note(''); } }
     render(); reopen();
   }, e => { clearTimeout(late); console.error(e); note('La connexion au coffre est perdue. Rouvrez la page pour continuer.'); });
   sub('bins', r => { bins = r.sort((a, b) => (a.at || 0) - (b.at || 0)); });

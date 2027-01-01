@@ -1,6 +1,6 @@
 # Le coffre à jouets
 
-Application pour savoir quels jouets on a, où ils sont rangés, et lesquels ressortir.
+Application pour savoir quels jouets on a, où ils sont rangés, et lesquels ressortir. Pensée pour le téléphone uniquement.
 
 - **Bacs** : chaque bac avec son contenu ; toucher un bac montre ses jouets.
 - **Jouets** : photo, catégorie, bac, état (sorti, en réserve, prêté, à donner), âge, remarques, préféré ; recherche et filtres.
@@ -9,10 +9,12 @@ Application pour savoir quels jouets on a, où ils sont rangés, et lesquels res
 
 ## Technique
 
-`index.html` et `app.js`, sans dépendance ni compilation.
+`index.html` et `app.js`, sans dépendance ni compilation. Prévue pour GitHub Pages
+(https://charlielenoir1.github.io/jouets-ve/) et installable sur l'écran d'accueil ; `sw.js` la fait marcher hors ligne.
 
-- Publiée comme artefact Claude (capacités `db` et `assets`) : données et photos sur le compte, accessibles depuis tous ses appareils.
-- Ouverte ailleurs : données dans IndexedDB, donc dans ce navigateur seulement.
-  Pour l'essayer : `python3 -m http.server`, puis http://localhost:8000.
+Les données et photos restent dans le navigateur du téléphone (IndexedDB), jamais dans ce dépôt.
+« Sauvegarder ou restaurer » crée un fichier à garder ou à transférer vers un autre téléphone.
 
-Les deux modes ne partagent pas leurs données. Collections : `bins` et `toys`.
+Pour l'essayer : `python3 -m http.server`, puis http://localhost:8000.
+
+`app.js` sait aussi fonctionner comme artefact Claude (capacités `db` et `assets`), avec des données séparées.
