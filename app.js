@@ -149,6 +149,14 @@ function plan() {
     inn: toys.filter(t => t.status === 'reserve').sort(old).slice(0, ui.n)
   };
 }
+function sales() {
+  const on = toys.filter(t => t.status === 'vendre').sort((a, b) => !!vinted(a.sale?.link) - !!vinted(b.sale?.link) || label(a).localeCompare(label(b), 'fr')), off = toys.filter(t => t.status === 'vendu');
+  const sum = a => a.reduce((s, t) => s + (t.sale?.price || 0), 0), no = on.filter(t => !t.sale?.price).length;
+  const fig = (n, l, m) => `<div><b>${n}</b><span>${l}</span><span>${m}</span></div>`;
+  return `<section class="market"><h2>À vendre</h2><div class="figs">${fig(on.length, 'à vendre', `${euro(sum(on))} demandés`)}${fig(off.length, off.length > 1 ? 'vendus' : 'vendu', `${euro(sum(off))} gagnés`)}</div>
+    ${on.map(t => `<button class="line" id="v-${esc(t.id)}" data-sell="${esc(t.id)}">${pic(t, 'span')}<span><b>${esc(label(t))}</b><small>${vinted(t.sale?.link) ? 'Annonce en ligne' : 'Annonce à publier'}</small></span><strong>${t.sale?.price ? euro(t.sale.price) : 'Sans prix'}</strong></button>`).join('') || '<p>Aucun jouet en vente. Ouvrez un jouet, puis touchez « Vendre sur Vinted ».</p>'}
+    ${no && on.length > 1 ? `<p>${no} sans prix, non ${no > 1 ? 'comptés' : 'compté'} dans le total.</p>` : ''}${off.length ? '<button id="seesold">Voir les jouets vendus</button>' : ''}</section>`;
+}
 function rotation(ok) {
   if (!ok) return;
   const { out, inn } = plan(), sel = a => a.filter(t => !skip.has(t.id)).length;
@@ -157,7 +165,7 @@ function rotation(ok) {
   put($('v-rotation'), `<h2>La prochaine rotation</h2><p>Les jouets sortis depuis le plus longtemps vont se reposer, ceux qui attendent depuis le plus longtemps reviennent. Les préférés restent sortis.</p>
     <div class="step"><span>Jouets à échanger</span><button id="less" aria-label="Moins"${ui.n < 2 ? ' disabled' : ''}>−</button><output>${ui.n}</output><button id="plus" aria-label="Plus"${ui.n > 19 ? ' disabled' : ''}>+</button></div>
     <div class="swap"><div><h2>À ranger</h2>${out.map(row).join('') || no('Aucun jouet sorti à mettre au repos.')}</div><div><h2>À ressortir</h2>${inn.map(row).join('') || no('La réserve est vide. Mettez quelques jouets en réserve pour pouvoir les échanger.')}</div></div>
-    <button class="main" id="swap"${sel(out) + sel(inn) && !busy ? '' : ' disabled'}>C'est fait : ${sel(out)} à ranger, ${sel(inn)} à ressortir</button>`);
+    <button class="main" id="swap"${sel(out) + sel(inn) && !busy ? '' : ' disabled'}>C'est fait : ${sel(out)} à ranger, ${sel(inn)} à ressortir</button>${sales()}`);
 }
 
 /* ---------- Messages ---------- */
@@ -397,7 +405,9 @@ async function move(ts) {
     toast(ts.length > 1 ? 'Rotation enregistrée.' : `${label(ts[0])} : ${ts[0].status === 'jeu' ? 'en réserve' : 'sorti'}.`, back);
 }
 $('v-rotation').onclick = e => {
-  const id = e.target.id;
+  const id = e.target.id, s = e.target.closest('[data-sell]');
+  if (s) openSell(toys.find(t => t.id === s.dataset.sell));
+  if (id === 'seesold') { Object.assign(ui, { st: 'vendu', q: '', cat: '', bin: '' }); $('q').value = ''; go('jouets'); scrollTo(0, 0); }
   if (id === 'less' || id === 'plus') { ui.n = Math.min(20, Math.max(1, ui.n + (id === 'plus' ? 1 : -1))); try { localStorage.setItem('rotation-n', ui.n); } catch {} render(); }
   if (id === 'swap') { const p = plan(); move([...p.out, ...p.inn].filter(t => !skip.has(t.id))); }
 };

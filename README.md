@@ -5,7 +5,7 @@ Application pour savoir quels jouets on a, où ils sont rangés, et lesquels res
 - **Bacs** : chaque bac avec son contenu ; toucher un bac montre ses jouets.
 - **Jouets** : photo, catégorie, bac, état (sorti, en réserve, prêté, à donner), âge, remarques, préféré ; recherche et filtres.
 - **Ajout en photos** : plusieurs photos d'un coup, un jouet par photo, à nommer ensuite.
-- **Rotation** : propose d'échanger les jouets sortis depuis longtemps avec ceux de la réserve.
+- **Rotation** : propose d'échanger les jouets sortis depuis longtemps avec ceux de la réserve ; récapitulatif des jouets à vendre et vendus.
 - **Vente** : annonce Vinted préparée (titre, description, état, prix, photo) à coller dans Vinted, lien de l'annonce, suivi des ventes.
   Vinted n'ouvre pas son API aux particuliers : rien n'est publié automatiquement.
 
