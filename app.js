@@ -447,7 +447,7 @@ $('fcopy').onchange = async () => {
   }, $('e-save'));
   if (ok) { if (!owner && name) setOwner(name); $('dsave').close(); toast(`${many(n, 'jouet')} dans la copie restaurée.`); }
 };
-if (!window.claude && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
+if (!window.claude && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(e => console.warn(e));
 
 /* ---------- Nom du coffre et écran d'ouverture ---------- */
 // Une fois par lancement. Le prénom reste sur le téléphone : il n'est pas dans le code.

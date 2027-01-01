@@ -18,6 +18,9 @@ Les données et photos restent dans le navigateur du téléphone (IndexedDB), ja
 Le prénom demandé à l'ouverture reste lui aussi sur le téléphone.
 « Nom du coffre et sauvegarde » crée un fichier à garder ou à transférer vers un autre téléphone.
 
+À chaque modification de `app.js`, lancer `./version.sh` : il met à jour le numéro dans `index.html`,
+sans quoi un téléphone peut charger la nouvelle page avec l'ancien script.
+
 Pour l'essayer : `python3 -m http.server`, puis http://localhost:8000.
 
 `app.js` sait aussi fonctionner comme artefact Claude (capacités `db` et `assets`), avec des données séparées.
