@@ -3,88 +3,96 @@
 <head>
 <meta charset="utf-8">
 <title>Le coffre à jouets</title>
-<meta name="claude:search" content="Application en français pour inventorier et ranger les jouets d'un enfant. Une étagère illustrée montre chaque bac et ce qu'il contient ; on y ajoute des jouets avec photo, catégorie et état, on les retrouve par recherche, et un onglet propose une rotation entre jouets sortis et jouets en réserve. Inventaire de jouets, toy organizer, toy rotation tracker.">
+<meta name="claude:search" content="Application en français pour inventorier et ranger les jouets d'un enfant, aux tons pastel. Trois écrans : les jouets avec photo, catégorie et état, les bacs et leur contenu, et une rotation entre jouets sortis et jouets en réserve. Inventaire de jouets, toy organizer, toy rotation tracker.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@700&family=Nunito:wght@400;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#14202a);--ink:light-dark(#1d2530,#f2f5f7);--soft:light-dark(#55606c,#adbac5);--wall:light-dark(#86cdf3,#174a6b);--wood:light-dark(#fff,#33475a);--hole:light-dark(#4f9fca,#0e2f45);--line:light-dark(#d5dce2,#3a4c5b);--field:light-dark(#f1f5f8,#20303d);--red:light-dark(#d62f22,#ff8175);--onred:light-dark(#fff,#2b0805)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#fff6f4;--top:#fbdfe0;--card:#fff;--ink:#4a2c3b;--soft:#7c5c6b;--line:#f0d8d8;--rose:#b23f68;--peach:#ffe3d3;--sage:#dbe9d8}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.08;margin:0}
-h1{font-size:clamp(32px,5vw,46px)}h2{font-size:26px}h3{font-size:18px}p{margin:0}
+h1,h2,h3{font-family:Quicksand,Nunito,sans-serif;font-weight:700;line-height:1.12;margin:0}
+h1{font-size:clamp(30px,4.6vw,42px)}h2{font-size:25px}h3{font-size:17px}p{margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;min-height:44px;border:0;border-radius:12px;background:var(--field);padding:8px 16px;font-weight:700}
-button:disabled{opacity:.55;cursor:default}
-:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.main{background:var(--red);color:var(--onred)}
-.wrap{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
-header{background:var(--wall);padding-block:24px 0}
-.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin-bottom:20px}
-.top p{margin-top:6px}.acts{display:flex;gap:8px;flex-wrap:wrap}.acts button:not(.main){background:var(--wood)}
-#shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px;background:var(--wood);padding:12px;border-radius:10px 10px 0 0}
-.cub{position:relative;height:156px;background:var(--hole);border-radius:4px;padding:0;overflow:hidden;text-align:center;box-shadow:inset 0 14px 0 #00000026}
-.cub .peek{position:absolute;inset:22px 12px auto;display:flex;justify-content:center;gap:2px}
-.peek>*{width:46px;height:60px;border-radius:8px 8px 0 0;object-fit:cover;background:#fff;color:#1d2530;padding:6px}
-.peek img{padding:0;border:3px solid #fff}.peek>:nth-child(2){transform:translateY(-6px)}
-.bin{position:absolute;inset:auto 9px 0;height:88px;border-radius:5px 5px 0 0;background:var(--c);display:grid;place-content:center;gap:2px;padding:0 6px;box-shadow:inset 0 9px 0 #ffffff47,inset -10px 0 0 #0000001a}
-.bin b{background:#fff;color:#1d2530;border-radius:5px;padding:2px 9px;line-height:1.2;margin-top:8px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
-.bin span{font-size:14px;color:var(--t)}
-.cub[aria-pressed=true]{outline:5px solid var(--red);outline-offset:-5px}
-.ghost .bin{opacity:.72}.cub.add{grid-column:1/-1;height:50px;background:none;border:3px dashed var(--line);box-shadow:none;color:var(--ink)}
-nav{display:flex;gap:4px;padding-top:16px}
-nav button{background:none;font:600 20px Fredoka,Nunito,sans-serif;border-radius:0;padding:8px 14px;border-bottom:4px solid transparent}
-nav [aria-selected=true]{border-color:var(--red)}
-main{padding-block:16px 96px}
-.tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-bottom:16px}
-input:not([type=checkbox]):not([type=file]),select,textarea{width:100%;min-height:46px;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px;font-size:16px}
-.place{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:4px 0 16px}.place p{color:var(--soft);flex:1 1 160px}
-#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:22px 16px}
-.toy{display:flex;flex-direction:column;gap:6px}
-.pic{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:1;padding:0;background:var(--k);border-radius:16px;overflow:hidden;color:#1d2530}
-.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.pic>svg{width:52%;height:52%}
-.pic .fav{position:absolute;top:8px;right:8px;width:30px;height:30px;padding:5px;border-radius:50%;background:#fff;color:#d62f22}
-.toy h3{overflow-wrap:anywhere}.toy p{font-size:14px;color:var(--soft);overflow-wrap:anywhere}.toy .go{margin-top:auto}
-.none{padding:36px 0;max-width:56ch}.none h2{margin-bottom:8px}.none button{margin:16px 8px 0 0}
+button{cursor:pointer;min-height:44px;border:0;border-radius:22px;background:var(--peach);padding:8px 18px;font-weight:700}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+.main{background:var(--rose);color:#fff}.del{background:none;color:var(--rose)}
+.wrap{max-width:1120px;margin:auto;padding-inline:max(18px,4vw)}
+header{background:var(--top);border-radius:0 0 36px 36px;overflow:hidden}
+.top{position:relative;display:grid;grid-template-columns:1fr auto;column-gap:16px;align-items:end;min-height:156px}
+.hi{padding:26px 0 24px}.hi p{margin:6px 0 16px;color:#6d4859}
+#bear{width:clamp(128px,24vw,190px);display:block;align-self:end}
+nav{display:flex;gap:6px;padding-top:18px}
+nav button{display:flex;gap:8px;align-items:center;background:none;color:var(--soft)}
+nav svg{width:24px;height:24px}nav [aria-selected=true]{background:var(--top);color:var(--ink)}
+main{padding-block:20px 72px}
+input:not([type=checkbox]):not([type=file]),select,textarea{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:18px;background:#fff;padding:10px 16px;font-size:16px}
+::placeholder{color:#8a6c7a;opacity:1}
+.row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:-18px;padding:4px 18px}.row button{flex:none}
+#cats{gap:6px;margin-top:14px}
+#cats button{display:grid;justify-items:center;gap:6px;width:92px;padding:4px 2px;background:none;border-radius:20px;font-size:14px;line-height:1.15;align-content:start}
+#cats svg{width:64px;height:64px;padding:9px;border-radius:50%;background:var(--k)}
+#cats [aria-pressed=true]{color:var(--rose)}#cats [aria-pressed=true] svg{outline:3px solid var(--rose);outline-offset:-3px}
+#states{margin-top:10px}#states button{background:#fff}#states [aria-pressed=true]{background:var(--ink);color:#fff}
+.head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:20px 0 14px}.head>div{flex:1 1 190px}.head p{color:var(--soft)}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}
+.toy{position:relative;display:flex;flex-direction:column;background:var(--card);border-radius:26px;padding:8px;box-shadow:0 6px 20px #b23f6814}
+.pic{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:1;padding:0;background:var(--k);border-radius:20px;overflow:hidden}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.pic>svg{width:64%;height:64%}
+.pic .fav{position:absolute;top:8px;right:8px;width:30px;height:30px;padding:6px;border-radius:50%;background:#fff;color:var(--rose);display:grid}
+.toy h3{margin:10px 8px 2px;overflow-wrap:anywhere}.toy p{margin:0 8px 10px;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+.toy .go{margin-top:auto;border-radius:18px;background:var(--sage)}
+#bins{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.box{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:168px;border-radius:28px;background:var(--c);padding:18px}
+.box h3{font-size:20px;overflow-wrap:anywhere}.box p{font-weight:400;overflow-wrap:anywhere}
+.minis{display:flex;margin-top:auto;padding-top:14px}.minis>*{width:52px;height:52px;border-radius:50%;object-fit:cover;background:var(--k,#fff);border:3px solid #fff;margin-right:-10px}.minis svg{padding:6px}
+.minis b{display:grid;place-items:center;font-size:14px}
+.none{padding:28px 0;max-width:54ch}.none h2{margin-bottom:8px}.none button{margin:18px 8px 0 0}
 #more{margin:24px auto 0;display:block}
-.swap{display:grid;grid-template-columns:1fr 1fr;gap:16px 40px;margin:20px 0}
-.swap label{display:grid;grid-template-columns:26px 56px 1fr;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);cursor:pointer}
-.swap h2{margin-bottom:10px;font-size:22px}
-.swap .pic{width:56px;border-radius:10px}.swap small{display:block;color:var(--soft);font-size:14px}
-input[type=checkbox]{width:24px;height:24px;accent-color:var(--red);margin:0}
-.step{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}.step button{width:44px;padding:0;font-size:22px}.step output{font:600 24px Fredoka,sans-serif;min-width:32px;text-align:center}
-dialog{border:0;border-radius:20px;background:var(--bg);color:var(--ink);padding:0;width:min(560px,calc(100vw - 20px));max-height:calc(100dvh - 20px)}
-dialog::backdrop{background:#0a1620b0}
-form{display:grid;gap:14px;padding:22px}form label{display:grid;gap:4px;font-weight:700}
+.swap{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0}
+.swap>div{border-radius:28px;padding:20px;background:var(--peach)}.swap>div+div{background:var(--sage)}
+.swap h2{margin-bottom:10px;font-size:20px}
+.swap label{display:grid;grid-template-columns:24px 56px 1fr;gap:12px;align-items:center;padding:8px 0;cursor:pointer}
+.swap .pic{width:56px;border-radius:16px}.swap small{display:block;font-size:14px}
+input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--rose);margin:0}
+.step{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}.step button{width:44px;padding:0;font-size:22px}.step output{font:700 22px Quicksand,sans-serif;min-width:32px;text-align:center}
+dialog{border:0;border-radius:30px;background:#fff;color:var(--ink);padding:0;width:min(540px,calc(100vw - 20px));max-height:calc(100dvh - 20px)}
+dialog::backdrop{background:#4a2c3b80}
+form{display:grid;gap:14px;padding:24px}form label{display:grid;gap:4px;font-weight:700}form label>*{font-weight:400}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-form .chk{display:flex;gap:10px;align-items:center;min-height:44px}
-.photo{display:flex;gap:14px;align-items:center}.photo .pic{width:104px;flex:none}.photo div:last-child{display:flex;flex-wrap:wrap;gap:8px}
-.foot{display:flex;flex-wrap:wrap;gap:8px;position:sticky;bottom:0;background:var(--bg);padding:12px 0 0}.foot .main{flex:1 1 130px}
-.cols{display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:0}.cols legend{font-weight:700;padding:0 0 4px}
-.cols button{width:44px;padding:0;background:var(--c)}.cols [aria-pressed=true]{outline:4px solid var(--ink);outline-offset:2px}
-.del{background:none;color:var(--red)}.err{color:var(--red);font-weight:700}
-#toast{position:fixed;z-index:9;left:50%;bottom:18px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);display:flex;gap:12px;align-items:center;background:#1d2530;color:#fff;border-radius:14px;padding:8px 10px 8px 18px;min-height:52px;border:1px solid #ffffff40}
-#toast button{background:#fff;color:#1d2530}
-#note{background:var(--field);padding:10px 14px;border-radius:12px;margin-bottom:14px}
-@media(max-width:600px){.acts{width:100%}.acts button{flex:1}#shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:9px}.cub{height:136px}.bin{height:76px}.peek>*{height:54px}.tools{grid-template-columns:1fr 1fr}.tools #q{grid-column:1/-1}#list{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}.swap{grid-template-columns:1fr}.foot{position:static}}
+form .chk{display:flex;gap:12px;align-items:center;min-height:44px}
+.photo{display:flex;gap:14px;align-items:center}.photo .pic{width:112px;flex:none}.photo div:last-child{display:flex;flex-wrap:wrap;gap:8px}
+#bulk{background:var(--sage)}
+.foot{display:flex;flex-wrap:wrap;gap:8px}.foot .main{flex:1 1 100%}
+.cols{display:flex;flex-wrap:wrap;gap:10px;border:0;padding:0;margin:0}.cols legend{font-weight:700;padding:0 0 6px}
+.cols button{width:44px;padding:0;background:var(--c)}.cols [aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+.err{color:#a3233f;font-weight:700}
+#toast{position:fixed;z-index:9;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);display:flex;gap:12px;align-items:center;background:var(--ink);color:#fff;border-radius:26px;padding:6px 8px 6px 20px;min-height:52px}
+#toast button{background:#fff;color:var(--ink)}
+#note{background:#fff;padding:10px 16px;border-radius:18px;margin-bottom:14px}
+@media(max-width:640px){main{padding-bottom:120px}
+nav{position:fixed;z-index:5;inset:auto 0 0;background:#fff;padding:8px 12px 10px;justify-content:space-around;border-radius:26px 26px 0 0;box-shadow:0 -4px 20px #b23f681f}
+nav button{flex:1;flex-direction:column;gap:0;justify-content:center;font-size:14px;padding:5px;border-radius:18px}
+#toast{bottom:92px}#list,#bins{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.box{padding:14px;min-height:158px}.box h3{font-size:17px}.box p{font-size:14px}.minis>*{width:44px;height:44px}.swap{grid-template-columns:1fr}form{padding:20px}}
 @media(max-width:340px){.two{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<header><div class="wrap">
-  <div class="top"><div><h1>Le coffre à jouets</h1><p id="sum">Ouverture du coffre…</p></div>
-  <div class="acts"><button id="bulk">Ajouter en photos</button><button id="new" class="main">Ajouter un jouet</button></div></div>
-  <div id="shelf"></div>
-</div></header>
+<header><div class="wrap top"><div class="hi"><h1>Le coffre à jouets</h1><p id="sum">Ouverture du coffre…</p><button id="new" class="main">Ajouter un jouet</button></div><svg id="bear" viewBox="0 0 190 150" aria-hidden="true"><path d="M128 150v-38q0-26 24-26t24 26v38z" fill="#fff"/><path d="M139 66q-14-46 0-50 12 0 11 46zM155 62q0-48 13-46 12 6-3 50z" fill="#fff"/><path d="M142 58q-7-32-1-34 5 2 5 34zM159 58q1-34 6-34 5 4-1 34z" fill="#f6b9c3"/><ellipse cx="152" cy="80" rx="28" ry="25" fill="#fff"/><circle cx="143" cy="78" r="3" fill="#4a2c3b"/><circle cx="162" cy="78" r="3" fill="#4a2c3b"/><path d="M149 86h7l-3.500 4z" fill="#d97b92"/><circle cx="35" cy="42" r="17" fill="#d99f84"/><circle cx="99" cy="42" r="17" fill="#d99f84"/><circle cx="35" cy="42" r="9" fill="#f5cdb9"/><circle cx="99" cy="42" r="9" fill="#f5cdb9"/><path d="M22 150q0-46 45-46t45 46z" fill="#d99f84"/><ellipse cx="67" cy="150" rx="25" ry="28" fill="#f5cdb9"/><ellipse cx="67" cy="73" rx="46" ry="41" fill="#e3ad93"/><ellipse cx="67" cy="87" rx="20" ry="16" fill="#fbe3d7"/><circle cx="48" cy="69" r="4" fill="#4a2c3b"/><circle cx="86" cy="69" r="4" fill="#4a2c3b"/><ellipse cx="67" cy="80" rx="7" ry="5" fill="#4a2c3b"/><path d="M60 89q7 6 14 0" fill="none" stroke="#4a2c3b" stroke-width="2.500" stroke-linecap="round"/><circle cx="36" cy="82" r="7" fill="#f2a79e"/><circle cx="98" cy="82" r="7" fill="#f2a79e"/><path d="M67 113l-20-10v21zM67 113l20-10v21z" fill="#b23f68"/><circle cx="67" cy="113" r="6" fill="#d97b92"/></svg></div></header>
 <div class="wrap">
-  <nav role="tablist" aria-label="Vues"><button role="tab" id="t-jouets" aria-controls="v-jouets">Jouets</button><button role="tab" id="t-rotation" aria-controls="v-rotation">Rotation</button></nav>
+  <nav role="tablist" aria-label="Vues">
+    <button role="tab" id="t-jouets" aria-controls="v-jouets"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="3.500"/><circle cx="18" cy="6" r="3.500"/><circle cx="12" cy="13" r="8.500"/></svg>Jouets</button>
+    <button role="tab" id="t-bacs" aria-controls="v-bacs"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2" y="5" width="20" height="5" rx="2"/><path d="M4 11.500h16L18.500 20q-.3 1-1.500 1H7q-1.200 0-1.500-1z"/></svg>Bacs</button>
+    <button role="tab" id="t-rotation" aria-controls="v-rotation"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 7h11V3l6 5.500-6 5V10H4zM20 17H9v4l-6-5 6-5v3h11z"/></svg>Rotation</button>
+  </nav>
   <main>
     <p id="note" role="status" hidden></p>
     <section id="v-jouets" role="tabpanel" aria-labelledby="t-jouets">
-      <div class="tools"><input id="q" type="search" placeholder="Chercher un jouet" aria-label="Chercher un jouet"><select id="fcat" aria-label="Catégorie"></select><select id="fst" aria-label="État"></select></div>
-      <div id="place" class="place"></div><div id="list"></div><button id="more" hidden>Afficher plus de jouets</button>
+      <div id="filters"><input id="q" type="search" placeholder="Chercher un jouet" aria-label="Chercher un jouet"><div id="cats" class="row" role="group" aria-label="Catégorie"></div><div id="states" class="row" role="group" aria-label="État"></div></div>
+      <div id="place"></div><div id="list"></div><button id="more" hidden>Afficher plus de jouets</button>
     </section>
+    <section id="v-bacs" role="tabpanel" aria-labelledby="t-bacs" hidden></section>
     <section id="v-rotation" role="tabpanel" aria-labelledby="t-rotation" hidden></section>
   </main>
 </div>
@@ -92,6 +100,7 @@ form .chk{display:flex;gap:10px;align-items:center;min-height:44px}
 <dialog id="dtoy" aria-labelledby="dt-h"><form id="ftoy" novalidate>
   <h2 id="dt-h"></h2>
   <div class="photo" id="photo"><div class="pic" id="pv"></div><div><button type="button" id="pick">Choisir une photo</button><button type="button" id="nopic" class="del">Retirer la photo</button></div></div>
+  <button type="button" id="bulk">Ajouter plusieurs jouets depuis mes photos</button>
   <label>Nom<input id="name" maxlength="80" autocomplete="off" placeholder="Girafe en bois"></label>
   <div class="two"><label>Catégorie<select id="cat"></select></label><label>Bac<select id="bin"></select></label>
   <label>État<select id="status"></select></label><label>À partir de (ans)<input id="age" type="number" inputmode="numeric" min="0" max="18"></label></div>

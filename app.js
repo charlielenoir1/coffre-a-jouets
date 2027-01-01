@@ -3,24 +3,24 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const fold = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const many = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
-const svg = d => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const svg = d => `<svg viewBox="0 0 48 48" aria-hidden="true">${d}</svg>`;
 
 // Catégories : clé enregistrée → libellé, fond, dessin. Ne pas renommer les clés.
 const CATS = {
-  doudou: ['Doudous et peluches', '#ffc9b8', '<circle cx="13" cy="13" r="6"/><circle cx="35" cy="13" r="6"/><circle cx="24" cy="25" r="16" fill="#fff"/><path d="M18 22v1M30 22v1M20 31q4 4 8 0M24 27v3"/>'],
-  poupee: ['Poupées et figurines', '#ffd6e4', '<path d="M16 26h16l7 17H9z" fill="#fff"/><circle cx="24" cy="15" r="10" fill="#fff"/><path d="M14 14q10 0 13-8 3 7 7 8M21 17v1M28 17v1"/>'],
-  construction: ['Construction', '#ffe08a', '<path d="M5 26h18v16H5zM25 26h18v16H25zM15 10h18v16H15z" fill="#fff"/><path d="M20 10V6h8v4"/>'],
-  vehicule: ['Véhicules', '#b9dcff', '<path d="M4 34V24l8-2 5-9h14l7 9 6 2v10z" fill="#fff"/><path d="M12 22h26M25 13v9"/><circle cx="14" cy="35" r="5" fill="#fff"/><circle cx="34" cy="35" r="5" fill="#fff"/>'],
-  jeu: ['Jeux et puzzles', '#cdebc0', '<path d="M7 15h11q-3-9 5-9t5 9h12v11q-8-3-8 4t8 4v8H7z" fill="#fff"/>'],
-  livre: ['Livres', '#ffd9a8', '<path d="M24 13q-8-6-19-4v28q11-2 19 4 8-6 19-4V9q-11-2-19 4z" fill="#fff"/><path d="M24 13v28"/>'],
-  creatif: ['Dessin et création', '#d9d0ff', '<path d="M8 40l3-11L33 7l8 8-22 22z" fill="#fff"/><path d="M28 12l8 8M11 29l8 8"/>'],
-  imitation: ['Dînette et déguisements', '#bfeadf', '<path d="M9 18h24v14q0 8-8 8h-8q-8 0-8-8z" fill="#fff"/><path d="M33 22h4q5 0 5 5t-5 5h-4M17 12V7M25 12V7"/>'],
-  musique: ['Musique', '#f6c6ee', '<path d="M17 36V11l22-5v25"/><circle cx="12" cy="36" r="6" fill="#fff"/><circle cx="34" cy="31" r="6" fill="#fff"/>'],
-  exterieur: ['Plein air', '#cfe9a5', '<circle cx="24" cy="24" r="18" fill="#fff"/><path d="M24 6q-12 18 0 36M24 6q12 18 0 36M6 24h36"/>'],
-  autre: ['Autre', '#dfe5ea', '<path d="M6 17l18-9 18 9v17l-18 9-18-9z" fill="#fff"/><path d="M6 17l18 9 18-9M24 26v17"/>']
+  doudou: ['Peluches', '#fbe3d8', '<g fill="#dca68c"><circle cx="12" cy="13" r="7"/><circle cx="36" cy="13" r="7"/><ellipse cx="24" cy="26" rx="18" ry="16"/></g><ellipse cx="24" cy="31" rx="8" ry="6.500" fill="#fdeee6"/><g fill="#4a2c3b"><circle cx="17" cy="24" r="1.800"/><circle cx="31" cy="24" r="1.800"/><ellipse cx="24" cy="28.500" rx="2.800" ry="2"/></g>'],
+  poupee: ['Poupées', '#fadce4', '<path d="M24 24l15 20H9z" fill="#d97b92"/><circle cx="24" cy="17" r="14" fill="#a8705c"/><circle cx="24" cy="19" r="10" fill="#fbdac8"/><path d="M14 17q12-1 15-9 1 8 6 9-2-11-11-11T14 17z" fill="#a8705c"/><circle cx="20" cy="20" r="1.500" fill="#4a2c3b"/><circle cx="28" cy="20" r="1.500" fill="#4a2c3b"/>'],
+  construction: ['Construction', '#fdeec4', '<rect x="4" y="26" width="19" height="17" rx="3" fill="#a9c9a4"/><rect x="25" y="26" width="19" height="17" rx="3" fill="#e9a1ad"/><path d="M24 4l12 20H12z" fill="#eeba55" stroke="#eeba55" stroke-width="2" stroke-linejoin="round"/>'],
+  vehicule: ['Véhicules', '#dce9f6', '<path d="M12 23l5-10q1-2 3-2h10q2 0 4 2l7 10z" fill="#fff"/><rect x="3" y="21" width="42" height="14" rx="6" fill="#86aed6"/><g fill="#4a2c3b"><circle cx="14" cy="35" r="6"/><circle cx="34" cy="35" r="6"/></g><g fill="#fff"><circle cx="14" cy="35" r="2.300"/><circle cx="34" cy="35" r="2.300"/></g>'],
+  jeu: ['Jeux et puzzles', '#deecdb', '<path d="M8 15h10q-4-10 5-10t5 10h11v10q-9-3-9 5t9 5v9H8z" fill="#8fb98a" stroke="#8fb98a" stroke-width="2" stroke-linejoin="round"/>'],
+  livre: ['Livres', '#fde5cf', '<path d="M4 12q12-3 20 3 8-6 20-3v28q-12-3-20 3-8-6-20-3z" fill="#df8f62"/><path d="M8 9q10-1 16 5v25Q18 34 8 35z" fill="#fff"/><path d="M40 9q-10-1-16 5v25q6-5 16-4z" fill="#fdf1e8"/>'],
+  creatif: ['Dessin', '#e9e1f6', '<path d="M24 5C11 5 4 14 4 24s8 19 19 19c7 0 3-7 6-9s15 2 15-11C44 12 35 5 24 5z" fill="#fff"/><circle cx="14" cy="21" r="4" fill="#e9a1ad"/><circle cx="22" cy="13" r="4" fill="#eeba55"/><circle cx="33" cy="16" r="4" fill="#86aed6"/><circle cx="15" cy="32" r="4" fill="#8fb98a"/>'],
+  imitation: ['Dînette', '#d9ede9', '<path d="M35 20q9-1 9 7t-10 8" fill="none" stroke="#5fa79a" stroke-width="4"/><path d="M7 17h29v14q0 10-10 10h-9Q7 41 7 31z" fill="#7fc0b4"/><ellipse cx="21.500" cy="17" rx="14.500" ry="4" fill="#fff"/><path d="M21 33c-9-5-4-11 0-7 4-4 9 2 0 7z" fill="#fff"/>'],
+  musique: ['Musique', '#f6def0', '<path d="M16 9l24-5v28h-4V13L20 16v21h-4z" fill="#b57cab"/><ellipse cx="13" cy="37" rx="7.500" ry="6" fill="#b57cab"/><ellipse cx="33" cy="32" rx="7.500" ry="6" fill="#b57cab"/>'],
+  exterieur: ['Plein air', '#e7f0cf', '<circle cx="24" cy="24" r="19" fill="#fff"/><path d="M24 24V5a19 19 0 0 1 16.500 9.500zM24 24l16.500 9.500A19 19 0 0 1 24 43zM24 24L7.500 33.500a19 19 0 0 1 0-19z" fill="#ef9f8a"/><circle cx="24" cy="24" r="4" fill="#eeba55"/>'],
+  autre: ['Autre', '#f2e4e6', '<rect x="7" y="20" width="34" height="23" rx="4" fill="#e9a1ad"/><rect x="4" y="13" width="40" height="10" rx="4" fill="#d97b92"/><path d="M21 13h6v30h-6z" fill="#fff"/><path d="M24 13Q10 12 14 5t10 8q6-15 10-8t-10 8z" fill="#b23f68"/>']
 };
 const STS = { jeu: 'Sorti', reserve: 'En réserve', prete: 'Prêté', donner: 'À donner' };
-const COLS = [['#d93a2b', '#fff', 'Rouge'], ['#ffc933', '#1d2530', 'Jaune'], ['#2456b8', '#fff', 'Bleu'], ['#2f7d46', '#fff', 'Vert'], ['#f2874b', '#1d2530', 'Orange'], ['#8a4fb0', '#fff', 'Violet']];
+const COLS = [['#fad3da', 'Rose'], ['#fdeab5', 'Miel'], ['#d3e4f5', 'Bleu'], ['#d5e7d1', 'Sauge'], ['#ffdcc8', 'Pêche'], ['#e4daf4', 'Lilas']];
 const START = [['Doudous', 0], ['Construction', 1], ['Poupées', 5], ['Livres', 2], ['Jeux et puzzles', 3], ['Dessin', 4]];
 const HEART = svg('<path fill="currentColor" d="M24 41C-4 22 13 2 24 15 35 2 52 22 24 41z"/>');
 const cat = t => CATS[Object.hasOwn(CATS, t.cat) ? t.cat : 'autre'];
@@ -66,7 +66,8 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 
 /* ---------- État ---------- */
 let S = null, toys = [], bins = [], fresh = {}, shown = 120;
-const ui = { tab: location.hash === '#rotation' ? 'rotation' : 'jouets', q: '', cat: '', st: '', bin: '', n: 5 };
+const TABS = ['jouets', 'bacs', 'rotation'];
+const ui = { tab: TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'jouets', q: '', cat: '', st: '', bin: '', n: 5 };
 const skip = new Set();
 let edit = null;      // { kind:'toy'|'bin', id, color, photo, blob }
 let busy = false;
@@ -90,25 +91,28 @@ function put(el, html) {           // ne redessine que si nécessaire, et garde 
 /* ---------- Affichage ---------- */
 function render() {
   const ok = ready();
-  $('new').disabled = $('bulk').disabled = !ok;
-  $('bulk').hidden = !!S && !S.photos;
+  $('new').disabled = !ok;
   if (ok) {
     const c = k => toys.filter(t => t.status === k).length;
     $('sum').textContent = toys.length ? `${many(toys.length, 'jouet')}, dont ${many(c('jeu'), 'sorti')} et ${c('reserve')} en réserve` : 'Le coffre est encore vide.';
   }
-  shelf(ok); list(ok); rotation(ok);
-  for (const v of ['jouets', 'rotation']) { $('v-' + v).hidden = ui.tab !== v; $('t-' + v).setAttribute('aria-selected', ui.tab === v); }
+  boxes(ok); list(ok); rotation(ok);
+  for (const v of TABS) { $('v-' + v).hidden = ui.tab !== v; $('t-' + v).setAttribute('aria-selected', ui.tab === v); }
 }
-function shelf(ok) {
-  const front = (c, name, sub) => { const k = COLS[c] || COLS[0]; return `<span class="bin" style="--c:${k[0]};--t:${k[1]}"><b>${esc(name)}</b><span>${sub}</span></span>`; };
-  if (!ok || !bins.length) {
-    put($('shelf'), START.map(([n, c]) => `<div class="cub ghost">${front(c, n, '&nbsp;')}</div>`).join(''));
-    return;
-  }
-  put($('shelf'), bins.map(b => {
-    const t = toys.filter(x => x.bin === b.id);
-    return `<button class="cub" id="b-${esc(b.id)}" data-bin="${esc(b.id)}" aria-pressed="${ui.bin === b.id}"><span class="peek">${t.slice(0, 3).map(x => x.photo ? `<img src="${esc(S.url(x.photo))}" alt="">` : svg(cat(x)[2])).join('')}</span>${front(b.color, b.name, t.length ? many(t.length, 'jouet') : 'vide')}</button>`;
-  }).join('') + '<button class="cub add" id="addbin">Ajouter un bac</button>');
+const mini = t => t.photo ? `<img src="${esc(S.url(t.photo))}" alt="">` : cat(t)[2] && svg(cat(t)[2]).replace('<svg', `<svg style="--k:${cat(t)[1]}"`);
+function boxes(ok) {
+  if (!ok) { put($('v-bacs'), ''); return; }
+  const box = (id, name, room, col, ts) => `<button class="box" id="b-${esc(id)}" data-bin="${esc(id)}" style="--c:${col}"><h3>${esc(name)}</h3><p>${room ? esc(room) + '<br>' : ''}${ts.length ? many(ts.length, 'jouet') : 'Vide'}</p><span class="minis">${ts.slice(0, 3).map(mini).join('')}${ts.length > 3 ? `<b>+${ts.length - 3}</b>` : ''}</span></button>`;
+  const lost = toys.filter(t => !binOf(t));
+  put($('v-bacs'), bins.length
+    ? `<div class="head" style="margin-top:0"><div><h2>Où sont les jouets ?</h2></div><button id="addbin">Nouveau bac</button></div><div id="bins">${bins.map(b => box(b.id, b.name, b.room, (COLS[b.color] || COLS[0])[0], toys.filter(t => t.bin === b.id))).join('')}${lost.length ? box('-', 'Sans bac', 'À ranger quelque part', '#fff', lost) : ''}</div>`
+    : `<div class="none"><h2>Aucun bac pour l'instant</h2><p>Partez de six bacs courants (${START.map(s => s[0].toLowerCase()).join(', ')}), à renommer ensuite, ou créez les vôtres.</p><button class="main" id="seed">Créer ces six bacs</button><button id="addbin">Créer mon propre bac</button></div>`);
+}
+function filters() {
+  const used = Object.keys(CATS).filter(k => k === ui.cat || toys.some(t => t.cat === k)), sts = Object.keys(STS).filter(k => k === ui.st || toys.some(t => t.status === k));
+  $('filters').hidden = !toys.length;
+  put($('cats'), used.length < 2 && !ui.cat ? '' : used.map(k => `<button id="k-${k}" data-cat="${k}" aria-pressed="${ui.cat === k}" style="--k:${CATS[k][1]}">${svg(CATS[k][2])}${CATS[k][0]}</button>`).join(''));
+  put($('states'), sts.length < 2 && !ui.st ? '' : [['', 'Tous'], ...sts.map(k => [k, STS[k]])].map(([k, l]) => `<button id="e-${k || 'tous'}" data-st="${k}" aria-pressed="${ui.st === k}">${l}</button>`).join(''));
 }
 function matches() {
   const q = fold(ui.q).split(/\s+/).filter(Boolean);
@@ -118,22 +122,18 @@ function matches() {
     .sort((a, b) => !!a.name - !!b.name || label(a).localeCompare(label(b), 'fr'));
 }
 function list(ok) {
-  if (!ok) { put($('place'), ''); put($('list'), ''); return; }
-  const b = bins.find(x => x.id === ui.bin), m = matches(), lost = toys.filter(t => !binOf(t)).length;
+  if (!ok) { $('filters').hidden = true; put($('place'), ''); put($('list'), ''); return; }
+  filters();
+  const b = bins.find(x => x.id === ui.bin), m = matches(), only = b && !ui.q && !ui.cat && !ui.st;
   const any = ui.q || ui.cat || ui.st || ui.bin;
-  put($('place'), !toys.length && !b ? '' :
-    `${b ? `<h2>${esc(b.name)}</h2>` : ui.bin === '-' ? '<h2>Sans bac</h2>' : ''}<p>${b?.room ? esc(b.room) + ' · ' : ''}${many(m.length, 'jouet')}</p>`
-    + (b ? '<button id="editbin">Modifier le bac</button>' : '')
-    + (!ui.bin && lost && bins.length ? `<button id="lost">${lost} sans bac</button>` : '')
-    + (any ? '<button id="clear">Tout voir</button>' : ''));
+  put($('place'), !toys.length && !b ? '' : `<div class="head"><div>${b ? `<h2>${esc(b.name)}</h2>` : ui.bin === '-' ? '<h2>Sans bac</h2>' : ''}<p>${b?.room ? esc(b.room) + ', ' : ''}${many(m.length, 'jouet')}</p></div>${b ? '<button id="editbin">Modifier le bac</button>' : ''}${any ? '<button id="clear">Tout voir</button>' : ''}</div>`);
   let empty = '';
-  if (!bins.length && !toys.length) empty = `<div class="none"><h2>Commencez par l'étagère</h2><p>Six bacs pour démarrer, à renommer ou supprimer ensuite. Vous pouvez aussi créer les vôtres un par un.</p><button class="main" id="seed">Créer ces six bacs</button><button id="addbin2">Créer mon propre bac</button></div>`;
-  else if (!toys.length) empty = `<div class="none"><h2>Quel jouet entre en premier ?</h2><p>${S.photos ? "Pour aller vite, photographiez les jouets un par un, puis choisissez toutes les photos d'un coup avec « Ajouter en photos ». Vous les nommerez après." : 'Ajoutez-les un par un avec « Ajouter un jouet ».'}</p></div>`;
-  else if (!m.length) empty = `<div class="none"><h2>${b && !ui.q && !ui.cat && !ui.st ? 'Ce bac est vide' : 'Aucun jouet trouvé'}</h2><p>${b && !ui.q && !ui.cat && !ui.st ? 'Le prochain jouet ajouté ira directement dedans.' : 'Essayez un autre mot ou retirez un filtre.'}</p></div>`;
+  if (!toys.length && !b) empty = `<div class="none"><h2>Quel jouet entre en premier ?</h2><p>${S.photos ? 'Le plus rapide : photographiez les jouets un par un, puis choisissez toutes les photos ensemble. Vous les nommerez après.' : 'Ajoutez-les un par un.'}</p>${S.photos ? '<button class="main" id="bulk2">Partir de mes photos</button>' : ''}${bins.length ? '' : '<button id="tobins">Préparer les bacs</button>'}</div>`;
+  else if (!m.length) empty = `<div class="none"><h2>${only ? 'Ce bac est vide' : 'Aucun jouet trouvé'}</h2><p>${only ? 'Le prochain jouet ajouté ira directement dedans.' : 'Essayez un autre mot ou retirez un filtre.'}</p></div>`;
   $('list').style.display = empty ? 'block' : '';
   put($('list'), empty || m.slice(0, shown).map(t => {
     const id = esc(t.id), o = t.status === 'jeu', w = binOf(t);
-    return `<article class="toy">${pic(t, 'button', `id="o-${id}" data-open="${id}" aria-label="Modifier ${esc(label(t))}"`)}<h3>${esc(label(t))}</h3><p>${w ? esc(w.name) : 'Sans bac'} · ${t.status === 'prete' && t.who ? 'Prêté à ' + esc(t.who) : STS[t.status] || ''}</p><button class="go" id="g-${id}" data-flip="${id}">${o ? 'Mettre en réserve' : t.status === 'prete' ? 'Rendu' : 'Sortir'}</button></article>`;
+    return `<article class="toy">${pic(t, 'button', `id="o-${id}" data-open="${id}" aria-label="Modifier ${esc(label(t))}"`)}<h3>${esc(label(t))}</h3><p>${w ? esc(w.name) : 'Sans bac'} · ${t.status === 'prete' && t.who ? 'Prêté à ' + esc(t.who) : STS[t.status] || ''}</p><button class="go" id="g-${id}" data-flip="${id}">${o ? 'Ranger' : t.status === 'prete' ? 'Rendu' : 'Sortir'}</button></article>`;
   }).join(''));
   $('more').hidden = !!empty || m.length <= shown;
 }
@@ -228,7 +228,7 @@ function openToy(t, draft) {
   if ($('bin').selectedIndex < 0) $('bin').value = '';
   $('fav').checked = draft ? draft.fav : !!v.fav;
   $('dt-h').textContent = t ? 'Modifier le jouet' : 'Nouveau jouet';
-  $('deltoy').hidden = !t; $('again').hidden = !!t; $('photo').hidden = !S.photos; $('e-toy').hidden = true;
+  $('deltoy').hidden = !t; $('again').hidden = !!t; $('photo').hidden = !S.photos; $('bulk').hidden = !!t || !S.photos; $('e-toy').hidden = true;
   $('lwho').hidden = $('status').value !== 'prete';
   preview(); if (!$('dtoy').open) $('dtoy').showModal();
   if (!t || !t.name) $('name').focus();
@@ -250,7 +250,7 @@ async function saveToy(more) {
   else { $('dtoy').close(); toast(old ? 'Modifications enregistrées.' : `${name} est dans le coffre.`); }
 }
 function colors() {
-  $('cols').innerHTML = '<legend>Couleur</legend>' + COLS.map((c, i) => `<button type="button" id="c-${i}" data-col="${i}" style="--c:${c[0]}" aria-label="${c[2]}" aria-pressed="${edit.color === i}"></button>`).join('');
+  $('cols').innerHTML = '<legend>Couleur</legend>' + COLS.map((c, i) => `<button type="button" id="c-${i}" data-col="${i}" style="--c:${c[0]}" aria-label="${c[1]}" aria-pressed="${edit.color === i}"></button>`).join('');
 }
 function openBin(b, draft) {
   edit = { kind: 'bin', id: b?.id || '', color: draft ? draft.color : b ? b.color : bins.length % COLS.length };
@@ -261,10 +261,10 @@ function openBin(b, draft) {
 
 /* ---------- Actions ---------- */
 function go(tab) { ui.tab = tab; if (location.hash !== '#' + tab) location.hash = tab; render(); }
-addEventListener('hashchange', () => { if (['#jouets', '#rotation'].includes(location.hash)) { ui.tab = location.hash.slice(1); render(); } });
-$('t-jouets').onclick = () => go('jouets'); $('t-rotation').onclick = () => go('rotation');
+addEventListener('hashchange', () => { if (TABS.includes(location.hash.slice(1))) { ui.tab = location.hash.slice(1); render(); } });
+for (const v of TABS) $('t-' + v).onclick = () => { if (v === 'jouets' && ui.tab === v) ui.bin = ''; go(v); };
 $('new').onclick = () => openToy(null);
-$('bulk').onclick = () => $('files').click(); $('pick').onclick = () => $('file').click();
+$('bulk').onclick = () => { $('files').click(); $('dtoy').close(); }; $('pick').onclick = () => $('file').click();
 $('file').onchange = async () => {
   const f = $('file').files[0], e = edit; $('file').value = '';
   if (f) await run(async () => { const b = await shrink(f); if (edit === e) { e.blob = b; preview(); } }, $('e-toy'));
@@ -293,23 +293,30 @@ for (const d of [$('dtoy'), $('dbin')]) {
   d.querySelector('[data-close]').onclick = () => d.close();
   d.onclose = () => { if (!$('dtoy').open && !$('dbin').open) edit = null; };
 }
-$('shelf').onclick = e => {
+const seed = () => run(async () => { const at = Date.now(); for (const [i, [name, color]] of START.entries()) await S.set('bins', newId(), { name, room: '', color, at: at + i }); });
+$('v-bacs').onclick = e => {
   const b = e.target.closest('[data-bin]');
-  if (b) { ui.bin = ui.bin === b.dataset.bin ? '' : b.dataset.bin; shown = 120; go('jouets'); }
-  else if (e.target.closest('#addbin')) openBin(null);
+  if (b) { Object.assign(ui, { bin: b.dataset.bin, q: '', cat: '', st: '' }); $('q').value = ''; shown = 120; go('jouets'); scrollTo(0, 0); }
+  else if (e.target.id === 'addbin') openBin(null);
+  else if (e.target.id === 'seed') seed();
+};
+$('filters').onclick = e => {
+  const c = e.target.closest('[data-cat]'), s = e.target.closest('[data-st]');
+  if (c) ui.cat = ui.cat === c.dataset.cat ? '' : c.dataset.cat;
+  if (s) ui.st = s.dataset.st;
+  if (c || s) { shown = 120; render(); }
 };
 $('place').onclick = e => {
   const id = e.target.id;
   if (id === 'editbin') openBin(bins.find(b => b.id === ui.bin));
-  if (id === 'lost') { ui.bin = '-'; render(); }
-  if (id === 'clear') { ui.q = ui.cat = ui.st = ui.bin = $('q').value = $('fcat').value = $('fst').value = ''; render(); }
+  if (id === 'clear') { ui.q = ui.cat = ui.st = ui.bin = $('q').value = ''; render(); }
 };
 $('list').onclick = e => {
   const o = e.target.closest('[data-open]'), f = e.target.closest('[data-flip]');
   if (o) openToy(toys.find(t => t.id === o.dataset.open));
   else if (f) move([toys.find(t => t.id === f.dataset.flip)]);
-  else if (e.target.id === 'addbin2') openBin(null);
-  else if (e.target.id === 'seed') run(async () => { const at = Date.now(); for (const [i, [name, color]] of START.entries()) await S.set('bins', newId(), { name, room: '', color, at: at + i }); });
+  else if (e.target.id === 'bulk2') $('files').click();
+  else if (e.target.id === 'tobins') go('bacs');
 };
 async function move(ts) {
   const old = ts.map(t => [t.id, { status: t.status, since: t.since || Date.now(), who: t.who || '' }]), since = Date.now();
@@ -324,15 +331,11 @@ $('v-rotation').onclick = e => {
 };
 $('v-rotation').onchange = e => { const id = e.target.dataset.skip; if (id) { e.target.checked ? skip.delete(id) : skip.add(id); render(); } };
 $('q').oninput = () => { ui.q = $('q').value; shown = 120; render(); };
-$('fcat').onchange = () => { ui.cat = $('fcat').value; render(); };
-$('fst').onchange = () => { ui.st = $('fst').value; render(); };
 $('more').onclick = () => { shown += 120; render(); };
 
 /* ---------- Démarrage ---------- */
 const opts = o => Object.entries(o).map(([k, v]) => `<option value="${k}">${Array.isArray(v) ? v[0] : v}</option>`).join('');
 $('cat').innerHTML = opts(CATS); $('status').innerHTML = opts(STS);
-$('fcat').innerHTML = '<option value="">Toutes les catégories</option>' + opts(CATS);
-$('fst').innerHTML = '<option value="">Tous les états</option>' + opts(STS);
 try { ui.n = Math.min(20, Math.max(1, +localStorage.getItem('rotation-n') || 5)); } catch {}
 const note = m => { $('note').textContent = m; $('note').hidden = !m; };
 
@@ -348,7 +351,7 @@ hot?.snapshot?.(() => {
 function restore(d) {
   if (!d?.ui) return;
   Object.assign(ui, d.ui); draft = d.form;
-  $('q').value = ui.q; $('fcat').value = ui.cat; $('fst').value = ui.st; render(); reopen();
+  $('q').value = ui.q; render(); reopen();
 }
 function reopen() {
   if (!draft || !ready()) return;
