@@ -74,6 +74,8 @@ const ui = { tab: TABS.includes(location.hash.slice(1)) ? location.hash.slice(1)
 const skip = new Set();
 let edit = null;      // { kind:'toy'|'bin', id, color, photo, blob }
 let busy = false;
+let aiKey = ''; try { aiKey = localStorage.getItem('coffre.key') || ''; } catch {}
+const queue = [];     // jouets dont l'IA écrit le résumé
 const ready = () => S && fresh.toys && fresh.bins;
 const here = () => toys.filter(t => t.status !== 'vendu');
 const euro = n => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(n) ? 0 : 2 });
@@ -123,7 +125,7 @@ function matches() {
   const q = fold(ui.q).split(/\s+/).filter(Boolean);
   return toys.filter(t => (!ui.cat || t.cat === ui.cat) && (ui.st ? t.status === ui.st : t.status !== 'vendu')
     && (!ui.bin || (ui.bin === '-' ? !binOf(t) : t.bin === ui.bin))
-    && q.every(w => fold([t.name, t.memo, t.who, cat(t)[0], binOf(t)?.name, binOf(t)?.room].join(' ')).includes(w)))
+    && q.every(w => fold([t.name, t.resume, t.memo, t.who, cat(t)[0], binOf(t)?.name, binOf(t)?.room].join(' ')).includes(w)))
     .sort((a, b) => !!a.name - !!b.name || label(a).localeCompare(label(b), 'fr'));
 }
 function list(ok) {
@@ -138,7 +140,7 @@ function list(ok) {
   $('list').style.display = empty ? 'block' : '';
   put($('list'), empty || m.slice(0, shown).map(t => {
     const id = esc(t.id), o = t.status === 'jeu', w = binOf(t);
-    return `<article class="toy">${pic(t, 'button', `id="o-${id}" data-open="${id}" aria-label="Modifier ${esc(label(t))}"`)}<h3>${esc(label(t))}</h3><p>${w ? esc(w.name) : 'Sans bac'} · ${t.status === 'prete' && t.who ? 'Prêté à ' + esc(t.who) : STS[t.status] || ''}${/^vend/.test(t.status) && t.sale?.price ? ' ' + euro(t.sale.price) : ''}</p><button class="go" id="g-${id}" ${/^vend/.test(t.status) ? 'data-sell' : 'data-flip'}="${id}">${/^vend/.test(t.status) ? 'Annonce' : o ? 'Ranger' : t.status === 'prete' ? 'Rendu' : 'Sortir'}</button></article>`;
+    return `<article class="toy">${pic(t, 'button', `id="o-${id}" data-open="${id}" aria-label="Modifier ${esc(label(t))}"`)}<h3>${esc(label(t))}</h3>${t.resume || queue.includes(t.id) ? `<p class="sum">${t.resume ? esc(t.resume) : 'Résumé en cours…'}</p>` : ''}<p>${w ? esc(w.name) : 'Sans bac'} · ${t.status === 'prete' && t.who ? 'Prêté à ' + esc(t.who) : STS[t.status] || ''}${/^vend/.test(t.status) && t.sale?.price ? ' ' + euro(t.sale.price) : ''}</p><button class="go" id="g-${id}" ${/^vend/.test(t.status) ? 'data-sell' : 'data-flip'}="${id}">${/^vend/.test(t.status) ? 'Annonce' : o ? 'Ranger' : t.status === 'prete' ? 'Rendu' : 'Sortir'}</button></article>`;
   }).join(''));
   $('more').hidden = !!empty || m.length <= shown;
 }
@@ -209,17 +211,18 @@ $('files').onchange = async () => {
   const fs = [...$('files').files]; $('files').value = '';
   if (!fs.length) return;
   const bin = bins.some(b => b.id === ui.bin) ? ui.bin : '';
-  let n = 0, bad = null;
+  let n = 0, bad = null; const ids = [];
   await run(async () => {
     for (const f of fs) {
       toast(`Photo ${n + 1} sur ${fs.length}…`);
       let photo;
-      try { photo = await S.addPhoto(await shrink(f)); await S.set('toys', newId(), { name: '', cat: 'autre', bin, status: 'jeu', since: Date.now(), age: null, who: '', memo: '', fav: false, photo }); n++; }
+      try { photo = await S.addPhoto(await shrink(f)); const id = newId(); await S.set('toys', id, { name: '', cat: 'autre', bin, status: 'jeu', since: Date.now(), age: null, who: '', memo: '', fav: false, photo }); ids.push(id); n++; }
       catch (e) { if (photo) killPhoto(photo); bad = e; if (!e.photo) break; }
     }
   });
   go('jouets');
-  toast(bad ? `${many(n, 'jouet')} sur ${fs.length} ajoutés. ${why(bad)}` : `${many(n, 'jouet')} à nommer : touchez une photo.`);
+  toast(bad ? `${many(n, 'jouet')} sur ${fs.length} ajoutés. ${why(bad)}` : `${many(n, 'jouet')} ${aiKey ? 'ajoutés, l\'IA les décrit.' : 'à nommer : touchez une photo.'}`);
+  autoSum(ids);
 };
 
 /* ---------- Fiches ---------- */
@@ -230,12 +233,12 @@ function preview() {
   edit.purl = edit.blob ? URL.createObjectURL(edit.blob) : '';
   const src = edit.purl || (edit.photo ? S.url(edit.photo) : '');
   if (src) { const i = new Image(); i.alt = ''; i.src = src; box.append(i); }
-  $('pick').textContent = src ? 'Changer la photo' : 'Choisir une photo'; $('nopic').hidden = !src;
+  $('pick').textContent = src ? 'Changer la photo' : 'Choisir une photo'; $('nopic').hidden = !src; $('ai').hidden = !src; $('ai').textContent = $('resume').value.trim() ? 'Refaire le résumé avec la photo' : 'Écrire le résumé avec la photo';
 }
-const F = ['name', 'cat', 'bin', 'status', 'age', 'who', 'memo'];
+const F = ['resume', 'name', 'cat', 'bin', 'status', 'age', 'who', 'memo'];
 function openToy(t, draft) {
   const v = t || { cat: toys.length ? ui.lastCat || 'autre' : 'doudou', bin: bins.some(b => b.id === ui.bin) ? ui.bin : ui.lastBin || '', status: 'jeu' };
-  edit = { kind: 'toy', id: t?.id || '', photo: t?.photo || '' };
+  edit = { kind: 'toy', id: t?.id || '', photo: t?.photo || '', resume0: t?.resume || '' };
   $('bin').innerHTML = '<option value="">Sans bac</option>' + bins.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
   for (const k of F) $(k).value = draft ? draft[k] ?? '' : v[k] ?? '';
   if ($('bin').selectedIndex < 0) $('bin').value = '';
@@ -250,7 +253,7 @@ async function saveToy(more, sell) {
   const e = edit, old = toys.find(t => t.id === e.id), name = $('name').value.trim(), er = $('e-toy');
   if (!name) { er.textContent = 'Donnez un nom au jouet.'; er.hidden = false; $('name').focus(); return; }
   const st = $('status').value, age = $('age').value === '' ? null : Math.min(18, Math.max(0, Math.round(+$('age').value) || 0));
-  const v = { name, cat: $('cat').value, bin: $('bin').value, status: st, since: old?.status === st && old.since ? old.since : Date.now(), age, who: st === 'prete' ? $('who').value.trim() : '', memo: $('memo').value.trim(), fav: $('fav').checked, ...(old?.sale ? { sale: old.sale } : {}) };
+  const v = { name, cat: $('cat').value, bin: $('bin').value, status: st, since: old?.status === st && old.since ? old.since : Date.now(), age, who: st === 'prete' ? $('who').value.trim() : '', memo: $('memo').value.trim(), fav: $('fav').checked, resume: $('resume').value.trim() === e.resume0 ? old?.resume ?? e.resume0 : $('resume').value.trim(), ...(old?.sale ? { sale: old.sale } : {}) };
   let saved;
   const ok = await run(async () => {
     let photo = e.photo;
@@ -260,6 +263,7 @@ async function saveToy(more, sell) {
   }, er);
   if (!ok) return;
   ui.lastCat = v.cat; ui.lastBin = v.bin;
+  if (saved.photo && !saved.resume && (!old || e.blob)) autoSum([saved.id]);
   if (sell) { $('dtoy').close(); openSell(saved); }
   else if (more) { openToy(null); $('bin').value = v.bin; toast(`${name} est dans le coffre.`); }
   else { $('dtoy').close(); toast(old ? 'Modifications enregistrées.' : `${name} est dans le coffre.`); }
@@ -279,7 +283,7 @@ const vinted = s => {  // garde seulement une adresse vinted.*, même au milieu 
   try { const u = new URL(/(https:\/\/|www\.)\S+/i.exec(s)[0].replace(/^www/i, 'https://www')); return u.protocol === 'https:' && /^(www\.)?vinted\.(fr|be|lu|com|co\.uk|ie|es|it|de|at|nl|pt|pl|cz|sk|hu|ro|hr|gr|lt|se|dk|fi)$/.test(u.hostname) ? u.href : ''; } catch { return ''; }
 };
 const link = (el, url) => { el.hidden = !url; if (url) el.href = url; else el.removeAttribute('href'); };
-const describe = t => [$('stitle').value.trim() + ($('sbrand').value.trim() ? `, marque ${$('sbrand').value.trim()}` : '') + '.', `État : ${$('scond').value.toLowerCase()}.`, t.age != null ? `À partir de ${many(t.age, 'an')}.` : '', t.memo].filter(Boolean).join('\n');
+const describe = t => [$('stitle').value.trim() + ($('sbrand').value.trim() ? `, marque ${$('sbrand').value.trim()}` : '') + '.', `État : ${$('scond').value.toLowerCase()}.`, t.age != null ? `À partir de ${many(t.age, 'an')}.` : '', t.resume, t.memo].filter(Boolean).join('\n');
 function openSell(t) {
   const s = t.sale || {};
   edit = { kind: 'sell', id: t.id, auto: '' };
@@ -415,8 +419,99 @@ $('v-rotation').onchange = e => { const id = e.target.dataset.skip; if (id) { e.
 $('q').oninput = () => { ui.q = $('q').value; shown = 120; render(); };
 $('more').onclick = () => { shown += 120; render(); };
 
+/* ---------- Résumé d'après la photo, avec la clé API de la famille ---------- */
+const MODEL = 'claude-opus-5-6';
+const SCHEMA = { type: 'object', additionalProperties: false, required: ['jouet_visible', 'nom', 'categorie', 'resume'], properties: {
+  jouet_visible: { type: 'boolean', description: "Vrai si la photo montre un jouet, un jeu ou un livre d'enfant" },
+  nom: { type: 'string', description: 'Nom court du jouet, 2 à 5 mots' },
+  categorie: { type: 'string', enum: Object.keys(CATS) },
+  resume: { type: 'string', description: 'Une ou deux phrases, 200 caractères au plus' } } };
+const RULES = `Tu décris les jouets d'un enfant pour l'inventaire de ses parents, d'après une photo.
+Écris en français simple, une ou deux phrases et 200 caractères au plus : ce que c'est, sa couleur ou sa matière visible, et à quoi on y joue.
+Ne dis que ce qui se voit. Ne cite une marque que si elle est lisible. Ne parle ni de l'état, ni de la sécurité, ni du prix.
+Ne décris jamais les personnes présentes sur la photo ni la pièce. Le nom donné par les parents, s'il y en a un, est juste : reprends-le.
+Catégories : ${Object.entries(CATS).map(([k, v]) => k + ' = ' + v[0]).join(', ')}.`;
+let sdk;
+const claudeApi = async key => { sdk ||= import('./vendor/anthropic-1.25.0.js').catch(e => { sdk = null; throw e; }); const A = (await sdk).default; return [A, new A({ apiKey: key, dangerouslyAllowBrowser: true, timeout: 60000 })]; };
+const aiWhy = (A, e) => e?.ai ? e.ai
+  : A && e instanceof A.AuthenticationError ? 'Clé API refusée. Vérifiez-la dans les réglages.'
+  : A && e instanceof A.PermissionDeniedError ? "Cette clé n'a pas accès au modèle."
+  : A && e instanceof A.RateLimitError ? "Trop de demandes à l'IA. Réessayez dans une minute."
+  : A && e instanceof A.BadRequestError && /credit/i.test(e.message) ? 'Plus de crédit sur votre compte API Claude.'
+  : A && e instanceof A.APIConnectionError || !A ? "L'IA est injoignable. Vérifiez la connexion."
+  : A && e instanceof A.APIError ? "L'IA n'a pas pu répondre. Réessayez plus tard." : 'Le résumé a échoué. Réessayez.';
+async function summarize(blob, name) {
+  let A, c;
+  try {
+    [A, c] = await claudeApi(aiKey);
+    const r = await c.beta.messages.create({
+      model: MODEL, max_tokens: 16000, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default', system: RULES,
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
+      messages: [{ role: 'user', content: [
+        { type: 'image', source: { type: 'base64', media_type: blob.type || 'image/jpeg', data: (await toData(blob)).split(',')[1] } },
+        { type: 'text', text: name ? `Nom donné par les parents : ${name}` : "Ce jouet n'a pas encore de nom." }] }]
+    });
+    if (r.stop_reason !== 'end_turn') throw { ai: "L'IA n'a pas pu décrire cette photo." };
+    const o = JSON.parse(r.content.filter(b => b.type === 'text').map(b => b.text).join(''));
+    if (o.jouet_visible !== true || typeof o.resume !== 'string' || !o.resume.trim()) throw { ai: "L'IA ne reconnaît pas de jouet sur cette photo." };
+    return { resume: o.resume.trim().slice(0, 600), name: String(o.nom || '').trim().slice(0, 80), cat: Object.hasOwn(CATS, o.categorie) ? o.categorie : 'autre' };
+  } catch (e) { console.warn(e); throw { ai: aiWhy(A, e), skip: !!e?.ai }; }
+}
+const photoOf = id => S.getPhoto ? S.getPhoto(id) : fetch(S.url(id)).then(r => r.blob());
+let working = false;
+async function autoSum(ids) {
+  if (!aiKey || !ids.length) return;
+  queue.push(...ids.filter(i => !queue.includes(i))); render();
+  if (working) return;
+  working = true; let done = 0, missed = '';
+  while (queue.length) {
+    const id = queue[0], t = toys.find(x => x.id === id);
+    try {
+      const b = t?.photo && !t.resume && await photoOf(t.photo);
+      if (b) {
+        const o = await summarize(b, t.name), now = toys.find(x => x.id === id);   // la fiche a pu changer entre-temps
+        if (now && !now.resume && now.photo === t.photo) { await S.update('toys', id, { resume: o.resume, ...(now.name ? {} : { name: o.name, cat: now.cat === 'autre' ? o.cat : now.cat }) }); done++; }
+      }
+    } catch (e) { missed = e.ai || why(e); if (!e.skip) queue.length = 0; }
+    queue.shift(); render();
+  }
+  working = false;
+  if ($('dsave').open) aiState();
+  if (missed) toast(missed); else if (done) toast(done > 1 ? `${done} résumés écrits.` : 'Résumé écrit.');
+}
+$('ai').onclick = async () => {
+  const e = edit, er = $('e-toy'), b = $('ai');
+  const say = m => { if (edit === e) { er.textContent = m; er.hidden = false; er.scrollIntoView({ block: 'nearest' }); } };
+  if (!aiKey) { say("Ajoutez d'abord votre clé API dans « Nom du coffre et réglages », en bas de l'écran."); return; }
+  er.hidden = true; b.disabled = true; b.textContent = "L'IA regarde la photo…";
+  try {
+    const o = await summarize(e.blob || await photoOf(e.photo), $('name').value.trim());
+    if (edit === e) { $('resume').value = o.resume; if (!$('name').value.trim()) { $('name').value = o.name; if ($('cat').value === 'autre') $('cat').value = o.cat; } }
+  } catch (x) { say(x.ai || 'Le résumé a échoué. Réessayez.'); }
+  finally { b.disabled = false; if (edit === e) preview(); }
+};
+const missing = () => here().filter(t => t.photo && !t.resume).map(t => t.id);
+function aiState() {
+  const n = missing().length;
+  $('aistate').textContent = aiKey ? 'Activés. À chaque ajout avec photo, la photo et le nom du jouet sont envoyés à Claude (Anthropic), qui écrit le résumé.' : "Claude peut décrire chaque jouet à partir de sa photo. La photo et le nom du jouet seront alors envoyés à Anthropic.";
+  $('keybox').hidden = $('keyon').hidden = !!aiKey; $('keyoff').hidden = !aiKey; $('aikey').value = '';
+  $('aiall').hidden = !aiKey || !n; $('aiall').disabled = working; $('aiall').textContent = working ? 'Résumés en cours…' : n > 1 ? `Décrire les ${n} jouets sans résumé` : 'Décrire le jouet sans résumé';
+}
+const setKey = k => { aiKey = k; try { k ? localStorage.setItem('coffre.key', k) : localStorage.removeItem('coffre.key'); } catch {} aiState(); };
+$('keyon').onclick = async () => {
+  const k = $('aikey').value.trim(), er = $('e-save'), b = $('keyon'); let A, c;
+  er.hidden = true;
+  if (!/^sk-ant-\S{10,}$/.test(k)) { er.textContent = 'Collez une clé qui commence par sk-ant-.'; er.hidden = false; return; }
+  b.disabled = true; b.textContent = 'Vérification…';
+  try { [A, c] = await claudeApi(k); await c.models.retrieve(MODEL); setKey(k); toast('Résumés activés.'); }
+  catch (e) { er.textContent = aiWhy(A, e).replace(' dans les réglages', ''); er.hidden = false; }
+  finally { b.disabled = false; b.textContent = 'Activer les résumés'; }
+};
+$('keyoff').onclick = () => setKey('');
+$('aiall').onclick = () => { autoSum(missing()); aiState(); };
+
 /* ---------- Sauvegarde (mode local) ---------- */
-$('backup').onclick = () => { $('e-save').hidden = true; $('myname').value = owner; $('myvinted').value = profile; $('dsave').showModal(); };
+$('backup').onclick = () => { $('e-save').hidden = true; $('myname').value = owner; $('myvinted').value = profile; aiState(); $('dsave').showModal(); };
 $('import').onclick = () => $('fcopy').click();
 const toData = b => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ko(r.error); r.readAsDataURL(b); });
 $('export').onclick = () => run(async () => {

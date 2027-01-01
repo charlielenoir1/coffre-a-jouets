@@ -88,7 +88,8 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:
 .btn{display:grid;place-items:center;min-height:44px;border-radius:22px;background:var(--peach);padding:8px 18px;font-weight:700;color:var(--ink);text-decoration:none;text-align:center}.btn.main{background:var(--rose);color:#fff}
 .sale{display:grid;gap:10px;background:var(--sage);border-radius:24px;padding:16px}.sale button{background:#fff}.sale .two{gap:10px}.sale .two button{padding-inline:8px}
 .hint{font-size:14px;color:var(--soft);margin-top:-8px}
-#sell{background:var(--sage)}
+#sell,#ai{background:var(--sage)}.keyhint{margin-top:6px}.hint a{color:var(--rose)}
+.toy .sum{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink)}
 #swap{width:100%}
 .market{display:grid;gap:10px;background:var(--top);border-radius:28px;padding:20px;margin-top:28px}.market h2{font-size:20px}
 .figs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.figs div{background:#fff;border-radius:20px;padding:12px 14px;display:grid}.figs b{font:700 32px/1.1 Quicksand,sans-serif}.figs span+span{font-size:14px;color:var(--soft)}
@@ -125,7 +126,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:
     </section>
     <section id="v-bacs" role="tabpanel" aria-labelledby="t-bacs" hidden></section>
     <section id="v-rotation" role="tabpanel" aria-labelledby="t-rotation" hidden></section>
-    <button id="backup" class="del" hidden>Nom du coffre et sauvegarde</button>
+    <button id="backup" class="del" hidden>Nom du coffre et réglages</button>
   </main>
 </div>
 
@@ -134,6 +135,8 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:
   <div class="photo" id="photo"><div class="pic" id="pv"></div><div><button type="button" id="pick">Choisir une photo</button><button type="button" id="nopic" class="del">Retirer la photo</button></div></div>
   <button type="button" id="bulk">Ajouter plusieurs photos à la fois</button>
   <label>Nom<input id="name" maxlength="80" autocomplete="off" placeholder="Girafe en bois"></label>
+  <label>Résumé<textarea id="resume" rows="3" maxlength="600" placeholder="Écrit par l'IA à partir de la photo, ou par vous"></textarea></label>
+  <button type="button" id="ai">Écrire le résumé avec la photo</button>
   <div class="two"><label>Catégorie<select id="cat"></select></label><label>Bac<select id="bin"></select></label>
   <label>État<select id="status"></select></label><label>À partir de (ans)<input id="age" type="number" inputmode="numeric" min="0" max="18"></label></div>
   <label id="lwho">Prêté à<input id="who" maxlength="60" autocomplete="off"></label>
@@ -178,17 +181,23 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:
   <label>À qui est ce coffre ?<input id="myname" maxlength="24" autocomplete="off" placeholder="Prénom"></label>
   <label>Mon profil Vinted<input id="myvinted" inputmode="url" autocomplete="off" placeholder="Collez le lien de votre profil"></label>
   <a class="btn" id="goprofile" target="_blank" rel="noopener" hidden>Ouvrir mon profil Vinted</a>
+  <h3>Résumés par l'IA</h3>
+  <p id="aistate"></p>
+  <div id="keybox"><label>Clé API Claude<input id="aikey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"></label>
+  <p class="hint keyhint">Créez-la sur <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>. L'usage est payant, séparément de l'abonnement Claude. La clé reste sur ce téléphone et n'entre pas dans les copies.</p></div>
+  <button type="button" id="keyon">Activer les résumés</button>
+  <button type="button" id="aiall" hidden></button>
+  <button type="button" class="del" id="keyoff" hidden>Retirer la clé</button>
   <h3>Sauvegarde</h3>
   <p>Vos jouets et leurs photos sont enregistrés sur ce téléphone seulement. Gardez une copie de temps en temps, ou envoyez-la sur un autre téléphone.</p>
   <button type="button" class="main" id="export">Créer une copie</button>
   <button type="button" id="import">Restaurer une copie</button>
   <p>Restaurer ajoute le contenu de la copie. Un jouet déjà présent reprend la version de la copie.</p>
-  <p class="err" id="e-save" role="alert" hidden></p>
-  <div class="foot"><button type="button" data-close>Fermer</button></div>
+  <div class="foot" style="flex-wrap:wrap"><p class="err" id="e-save" role="alert" hidden style="flex:1 1 100%"></p><button type="button" data-close>Fermer</button></div>
 </form></dialog>
 <input type="file" id="fcopy" accept=".json,application/json" hidden>
 <input type="file" id="file" accept="image/*" hidden><input type="file" id="files" accept="image/*" multiple hidden>
 <div id="toast" role="status" hidden></div>
-<script src="app.js?v=ee207ed0ce"></script>
+<script src="app.js?v=89261efeda"></script>
 </body>
 </html>
