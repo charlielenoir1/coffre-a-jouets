@@ -20,7 +20,7 @@
 [hidden]{display:none!important}
 html{background:var(--bg)}body{margin:0 auto;max-width:520px;min-height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Quicksand,Nunito,sans-serif;font-weight:700;line-height:1.12;margin:0}
-h1{font-size:clamp(25px,7.2vw,32px)}h2{font-size:25px}h3{font-size:17px}p{margin:0}
+h1{font-size:clamp(25px,7.2vw,32px)}h1{overflow-wrap:anywhere}h1,h2,.hello label{text-wrap:balance}h2{font-size:25px}h3{font-size:17px}p{margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border:0;border-radius:22px;background:var(--peach);padding:8px 18px;font-weight:700}
 button:disabled{opacity:.5;cursor:default}
@@ -85,11 +85,24 @@ main{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 nav{position:fixed;z-index:5;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,520px);background:#fff;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));border-radius:26px 26px 0 0;box-shadow:0 -4px 20px #b23f681f}
 nav button{flex:1;flex-direction:column;gap:0;justify-content:center;font-size:14px;padding:5px;border-radius:18px}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:active{opacity:.75}
+/* Écran d'ouverture */
+.locked,.locked body{overflow:hidden}
+#welcome{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;gap:0;padding:0;background:var(--top);overflow-y:auto;transition:opacity .4s,transform .4s}
+#welcome.out{opacity:0;transform:scale(1.05);pointer-events:none}
+#welcome>svg{display:block;width:min(78%,330px);margin:auto auto 0;padding-top:calc(24px + env(safe-area-inset-top,0px));flex:0 1 auto;min-height:110px}
+.hello{background:var(--bg);border-radius:36px 36px 0 0;text-align:center;padding:32px 24px calc(36px + env(safe-area-inset-bottom,0px))}
+.hello>*{max-width:440px;margin-inline:auto}
+.hello p{font-size:18px;color:var(--soft)}.hello h1{margin-block:2px 30px;line-height:1.1}
+.hello label{display:block;font:700 27px/1.15 Quicksand,Nunito,sans-serif;margin-block:6px 16px}
+.hello input#who1{display:block;text-align:center;font-size:20px;min-height:56px;margin-bottom:10px}
+.hello output{display:block;min-height:26px;margin-bottom:16px;color:var(--soft)}
+.hello button{display:block;width:100%;min-height:58px;border-radius:29px;font-size:19px}
+@media(prefers-reduced-motion:reduce){#welcome{transition:none}}
 @media(max-width:340px){.two{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<header><div class="wrap top"><div class="hi"><h1>Le coffre à jouets</h1><p id="sum">Ouverture du coffre…</p><button id="new" class="main">Ajouter un jouet</button></div><svg id="bear" viewBox="0 0 190 150" aria-hidden="true"><path d="M128 150v-38q0-26 24-26t24 26v38z" fill="#fff"/><path d="M139 66q-14-46 0-50 12 0 11 46zM155 62q0-48 13-46 12 6-3 50z" fill="#fff"/><path d="M142 58q-7-32-1-34 5 2 5 34zM159 58q1-34 6-34 5 4-1 34z" fill="#f6b9c3"/><ellipse cx="152" cy="80" rx="28" ry="25" fill="#fff"/><circle cx="143" cy="78" r="3" fill="#4a2c3b"/><circle cx="162" cy="78" r="3" fill="#4a2c3b"/><path d="M149 86h7l-3.500 4z" fill="#d97b92"/><circle cx="35" cy="42" r="17" fill="#d99f84"/><circle cx="99" cy="42" r="17" fill="#d99f84"/><circle cx="35" cy="42" r="9" fill="#f5cdb9"/><circle cx="99" cy="42" r="9" fill="#f5cdb9"/><path d="M22 150q0-46 45-46t45 46z" fill="#d99f84"/><ellipse cx="67" cy="150" rx="25" ry="28" fill="#f5cdb9"/><ellipse cx="67" cy="73" rx="46" ry="41" fill="#e3ad93"/><ellipse cx="67" cy="87" rx="20" ry="16" fill="#fbe3d7"/><circle cx="48" cy="69" r="4" fill="#4a2c3b"/><circle cx="86" cy="69" r="4" fill="#4a2c3b"/><ellipse cx="67" cy="80" rx="7" ry="5" fill="#4a2c3b"/><path d="M60 89q7 6 14 0" fill="none" stroke="#4a2c3b" stroke-width="2.500" stroke-linecap="round"/><circle cx="36" cy="82" r="7" fill="#f2a79e"/><circle cx="98" cy="82" r="7" fill="#f2a79e"/><path d="M67 113l-20-10v21zM67 113l20-10v21z" fill="#b23f68"/><circle cx="67" cy="113" r="6" fill="#d97b92"/></svg></div></header>
+<header><div class="wrap top"><div class="hi"><h1 id="title">Le coffre à jouets</h1><p id="sum">Ouverture du coffre…</p><button id="new" class="main">Ajouter un jouet</button></div><svg id="bear" viewBox="0 0 190 150" aria-hidden="true"><path d="M128 150v-38q0-26 24-26t24 26v38z" fill="#fff"/><path d="M139 66q-14-46 0-50 12 0 11 46zM155 62q0-48 13-46 12 6-3 50z" fill="#fff"/><path d="M142 58q-7-32-1-34 5 2 5 34zM159 58q1-34 6-34 5 4-1 34z" fill="#f6b9c3"/><ellipse cx="152" cy="80" rx="28" ry="25" fill="#fff"/><circle cx="143" cy="78" r="3" fill="#4a2c3b"/><circle cx="162" cy="78" r="3" fill="#4a2c3b"/><path d="M149 86h7l-3.500 4z" fill="#d97b92"/><circle cx="35" cy="42" r="17" fill="#d99f84"/><circle cx="99" cy="42" r="17" fill="#d99f84"/><circle cx="35" cy="42" r="9" fill="#f5cdb9"/><circle cx="99" cy="42" r="9" fill="#f5cdb9"/><path d="M22 150q0-46 45-46t45 46z" fill="#d99f84"/><ellipse cx="67" cy="150" rx="25" ry="28" fill="#f5cdb9"/><ellipse cx="67" cy="73" rx="46" ry="41" fill="#e3ad93"/><ellipse cx="67" cy="87" rx="20" ry="16" fill="#fbe3d7"/><circle cx="48" cy="69" r="4" fill="#4a2c3b"/><circle cx="86" cy="69" r="4" fill="#4a2c3b"/><ellipse cx="67" cy="80" rx="7" ry="5" fill="#4a2c3b"/><path d="M60 89q7 6 14 0" fill="none" stroke="#4a2c3b" stroke-width="2.500" stroke-linecap="round"/><circle cx="36" cy="82" r="7" fill="#f2a79e"/><circle cx="98" cy="82" r="7" fill="#f2a79e"/><path d="M67 113l-20-10v21zM67 113l20-10v21z" fill="#b23f68"/><circle cx="67" cy="113" r="6" fill="#d97b92"/></svg></div></header>
 <div class="wrap">
   <nav role="tablist" aria-label="Vues">
     <button role="tab" id="t-jouets" aria-controls="v-jouets"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="3.500"/><circle cx="18" cy="6" r="3.500"/><circle cx="12" cy="13" r="8.500"/></svg>Jouets</button>
@@ -104,7 +117,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:
     </section>
     <section id="v-bacs" role="tabpanel" aria-labelledby="t-bacs" hidden></section>
     <section id="v-rotation" role="tabpanel" aria-labelledby="t-rotation" hidden></section>
-    <button id="backup" class="del" hidden>Sauvegarder ou restaurer</button>
+    <button id="backup" class="del" hidden>Nom du coffre et sauvegarde</button>
   </main>
 </div>
 
@@ -126,14 +139,16 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:
 <dialog id="dbin" aria-labelledby="db-h"><form id="fbin" novalidate>
   <h2 id="db-h"></h2>
   <label>Nom du bac<input id="bname" maxlength="40" autocomplete="off" placeholder="Voitures"></label>
-  <label>Où est-il ?<input id="room" maxlength="60" autocomplete="off" placeholder="Chambre, étagère du bas"></label>
+  <label>Où est-il ?<input id="room" maxlength="60" autocomplete="off" placeholder="Chambre, étagère du bas"></label>
   <fieldset class="cols" id="cols"><legend>Couleur</legend></fieldset>
   <button type="button" class="del" id="delbin">Supprimer ce bac</button>
   <p class="err" id="e-bin" role="alert" hidden></p>
   <div class="foot"><button class="main" id="bsave">Enregistrer</button><button type="button" data-close>Annuler</button></div>
 </form></dialog>
 <dialog id="dsave" aria-labelledby="ds-h"><form id="fsave" novalidate>
-  <h2 id="ds-h">Sauvegarde</h2>
+  <h2 id="ds-h">Réglages</h2>
+  <label>À qui est ce coffre ?<input id="myname" maxlength="24" autocomplete="off" placeholder="Prénom"></label>
+  <h3>Sauvegarde</h3>
   <p>Vos jouets et leurs photos sont enregistrés sur ce téléphone seulement. Gardez une copie de temps en temps, ou envoyez-la sur un autre téléphone.</p>
   <button type="button" class="main" id="export">Créer une copie</button>
   <button type="button" id="import">Restaurer une copie</button>

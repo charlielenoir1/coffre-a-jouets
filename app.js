@@ -107,7 +107,7 @@ function boxes(ok) {
   const box = (id, name, room, col, ts) => `<button class="box" id="b-${esc(id)}" data-bin="${esc(id)}" style="--c:${col}"><h3>${esc(name)}</h3><p>${room ? esc(room) + '<br>' : ''}${ts.length ? many(ts.length, 'jouet') : 'Vide'}</p><span class="minis">${ts.slice(0, 3).map(mini).join('')}${ts.length > 3 ? `<b>+${ts.length - 3}</b>` : ''}</span></button>`;
   const lost = toys.filter(t => !binOf(t));
   put($('v-bacs'), bins.length
-    ? `<div class="head" style="margin-top:0"><div><h2>Où sont les jouets ?</h2></div><button id="addbin">Nouveau bac</button></div><div id="bins">${bins.map(b => box(b.id, b.name, b.room, (COLS[b.color] || COLS[0])[0], toys.filter(t => t.bin === b.id))).join('')}${lost.length ? box('-', 'Sans bac', 'À ranger quelque part', '#fff', lost) : ''}</div>`
+    ? `<div class="head" style="margin-top:0"><div><h2>Où sont les jouets ?</h2></div><button id="addbin">Nouveau bac</button></div><div id="bins">${bins.map(b => box(b.id, b.name, b.room, (COLS[b.color] || COLS[0])[0], toys.filter(t => t.bin === b.id))).join('')}${lost.length ? box('-', 'Sans bac', 'À ranger quelque part', '#fff', lost) : ''}</div>`
     : `<div class="none"><h2>Aucun bac pour l'instant</h2><p>Partez de six bacs courants (${START.map(s => s[0].toLowerCase()).join(', ')}), à renommer ensuite, ou créez les vôtres.</p><button class="main" id="seed">Créer ces six bacs</button><button id="addbin">Créer mon propre bac</button></div>`);
 }
 function filters() {
@@ -130,7 +130,7 @@ function list(ok) {
   const any = ui.q || ui.cat || ui.st || ui.bin;
   put($('place'), !toys.length && !b ? '' : `<div class="head"><div>${b ? `<h2>${esc(b.name)}</h2>` : ui.bin === '-' ? '<h2>Sans bac</h2>' : ''}<p>${b?.room ? esc(b.room) + ', ' : ''}${many(m.length, 'jouet')}</p></div>${b ? '<button id="editbin">Modifier le bac</button>' : ''}${any ? '<button id="clear">Tout voir</button>' : ''}</div>`);
   let empty = '';
-  if (!toys.length && !b) empty = `<div class="none"><h2>Quel jouet entre en premier ?</h2><p>${S.photos ? 'Le plus rapide : photographiez les jouets un par un, puis choisissez toutes les photos ensemble. Vous les nommerez après.' : 'Ajoutez-les un par un.'}</p>${S.photos ? '<button class="main" id="bulk2">Partir de mes photos</button>' : ''}${bins.length ? '' : '<button id="tobins">Préparer les bacs</button>'}</div>`;
+  if (!toys.length && !b) empty = `<div class="none"><h2>Quel jouet entre en premier ?</h2><p>${S.photos ? 'Le plus rapide : photographiez les jouets un par un, puis choisissez toutes les photos ensemble. Vous les nommerez après.' : 'Ajoutez-les un par un.'}</p>${S.photos ? '<button class="main" id="bulk2">Partir de mes photos</button>' : ''}${bins.length ? '' : '<button id="tobins">Préparer les bacs</button>'}</div>`;
   else if (!m.length) empty = `<div class="none"><h2>${only ? 'Ce bac est vide' : 'Aucun jouet trouvé'}</h2><p>${only ? 'Le prochain jouet ajouté ira directement dedans.' : 'Essayez un autre mot ou retirez un filtre.'}</p></div>`;
   $('list').style.display = empty ? 'block' : '';
   put($('list'), empty || m.slice(0, shown).map(t => {
@@ -336,7 +336,7 @@ $('q').oninput = () => { ui.q = $('q').value; shown = 120; render(); };
 $('more').onclick = () => { shown += 120; render(); };
 
 /* ---------- Sauvegarde (mode local) ---------- */
-$('backup').onclick = () => { $('e-save').hidden = true; $('dsave').showModal(); };
+$('backup').onclick = () => { $('e-save').hidden = true; $('myname').value = owner; $('dsave').showModal(); };
 $('import').onclick = () => $('fcopy').click();
 const toData = b => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ko(r.error); r.readAsDataURL(b); });
 $('export').onclick = () => run(async () => {
@@ -344,18 +344,19 @@ $('export').onclick = () => run(async () => {
   for (const t of toys) { const b = t.photo && await S.getPhoto(t.photo); if (b) photos[t.photo] = await toData(b); }
   const d = new Date(), day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'coffre-a-jouets', v: 1, bins, toys, photos })], { type: 'application/json' }));
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'coffre-a-jouets', v: 1, name: owner, bins, toys, photos })], { type: 'application/json' }));
   a.download = `jouets-${day}.json`; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }, $('e-save'));
 $('fcopy').onchange = async () => {
   const f = $('fcopy').files[0]; $('fcopy').value = '';
   if (!f) return;
-  let n = 0;
+  let n = 0, name = '';
   const ok = await run(async () => {
     let d; try { d = JSON.parse(await f.text()); } catch {}
     const good = a => Array.isArray(a) && a.every(x => x && typeof x.id === 'string' && /^[\w-]{1,60}$/.test(x.id));
     if (d?.app !== 'coffre-a-jouets' || !good(d.bins) || !good(d.toys)) throw { copy: 1, message: "Ce fichier n'est pas une copie du coffre à jouets." };
+    if (typeof d.name === 'string') name = d.name;
     for (const [id, s] of Object.entries(d.photos || {})) {
       const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(s);
       if (m) await S.putPhoto(id, new Blob([Uint8Array.from(atob(m[2]), c => c.charCodeAt(0))], { type: m[1] }));
@@ -363,9 +364,42 @@ $('fcopy').onchange = async () => {
     for (const b of d.bins) await S.set('bins', b.id, strip(b));
     for (const t of d.toys) { await S.set('toys', t.id, strip(t)); n++; }
   }, $('e-save'));
-  if (ok) { $('dsave').close(); toast(`${many(n, 'jouet')} dans la copie restaurée.`); }
+  if (ok) { if (!owner && name) setOwner(name); $('dsave').close(); toast(`${many(n, 'jouet')} dans la copie restaurée.`); }
 };
 if (!window.claude && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
+
+/* ---------- Nom du coffre et écran d'ouverture ---------- */
+// Une fois par lancement. Le prénom reste sur le téléphone : il n'est pas dans le code.
+let owner = '';
+try { owner = (localStorage.getItem('coffre.name') || '').slice(0, 24); } catch {}
+const of = n => n ? (/^[aeiouhœæ]/.test(fold(n)) ? " d'" : ' de ') + n : '';   // d'Emma, de Léa
+const title = n => 'Le coffre à jouets' + of(n);
+function setOwner(n) {
+  owner = String(n).trim().slice(0, 24);
+  try { localStorage.setItem('coffre.name', owner); } catch {}
+  $('title').textContent = document.title = title(owner);
+}
+$('myname').onchange = () => setOwner($('myname').value);
+function welcome() {
+  try { if (sessionStorage.getItem('coffre.in')) return; } catch {}
+  const big = of(owner).trim().replace(/^de /, '');   // « d'Emma » reste d'un seul tenant
+  const w = document.createElement('form'), rest = [...document.querySelectorAll('body > header, body > .wrap')];
+  w.id = 'welcome'; w.noValidate = true; w.setAttribute('aria-label', 'Accueil');
+  w.innerHTML = $('bear').outerHTML.replace('id="bear"', '') + `<div class="hello">${owner
+    ? `<p>Le coffre à jouets${big === owner ? ' de' : ''}</p><h1 style="font-size:min(76px,calc(min(84vw,430px) / ${Math.max(4, big.length)} / .62))">${esc(big)}</h1>`
+    : '<label for="who1">À qui est ce coffre à jouets ?</label><input id="who1" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="go" placeholder="Son prénom"><output for="who1" id="say">Le coffre à jouets de…</output>'}<button class="main">${owner ? 'Ouvrir le coffre' : 'Créer le coffre'}</button></div>`;
+  document.body.append(w); rest.forEach(e => e.inert = true); document.documentElement.classList.add('locked');
+  const f = $('who1');
+  if (f) f.oninput = () => { const n = f.value.trim(); $('say').textContent = n ? title(n) : 'Le coffre à jouets de…'; };
+  w.onsubmit = e => {
+    e.preventDefault();
+    if (f) { if (!f.value.trim()) { f.value = ''; f.focus(); return; } setOwner(f.value); }
+    try { sessionStorage.setItem('coffre.in', '1'); } catch {}
+    rest.forEach(x => x.inert = false); document.documentElement.classList.remove('locked');
+    document.activeElement?.blur(); w.classList.add('out'); setTimeout(() => w.remove(), 450);
+  };
+}
+setOwner(owner); welcome();
 
 /* ---------- Démarrage ---------- */
 const opts = o => Object.entries(o).map(([k, v]) => `<option value="${k}">${Array.isArray(v) ? v[0] : v}</option>`).join('');

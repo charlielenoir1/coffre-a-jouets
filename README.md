@@ -13,7 +13,8 @@ Application pour savoir quels jouets on a, où ils sont rangés, et lesquels res
 (https://charlielenoir1.github.io/coffre-a-jouets/) et installable sur l'écran d'accueil ; `sw.js` la fait marcher hors ligne.
 
 Les données et photos restent dans le navigateur du téléphone (IndexedDB), jamais dans ce dépôt.
-« Sauvegarder ou restaurer » crée un fichier à garder ou à transférer vers un autre téléphone.
+Le prénom demandé à l'ouverture reste lui aussi sur le téléphone.
+« Nom du coffre et sauvegarde » crée un fichier à garder ou à transférer vers un autre téléphone.
 
 Pour l'essayer : `python3 -m http.server`, puis http://localhost:8000.
 
