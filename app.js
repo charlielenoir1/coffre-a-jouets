@@ -74,7 +74,7 @@ const ui = { tab: TABS.includes(location.hash.slice(1)) ? location.hash.slice(1)
 const skip = new Set();
 let edit = null;      // { kind:'toy'|'bin', id, color, photo, blob }
 let busy = false;
-let aiKey = ''; try { aiKey = localStorage.getItem('coffre.key') || ''; } catch {}
+let aiKey = ''; try { aiKey = localStorage.getItem('coffre.mistral') || ''; localStorage.removeItem('coffre.key'); } catch {}   // coffre.key : ancienne clé d'un autre service
 const queue = [];     // jouets dont l'IA écrit le résumé
 const ready = () => S && fresh.toys && fresh.bins;
 const here = () => toys.filter(t => t.status !== 'vendu');
@@ -420,7 +420,7 @@ $('q').oninput = () => { ui.q = $('q').value; shown = 120; render(); };
 $('more').onclick = () => { shown += 120; render(); };
 
 /* ---------- Résumé d'après la photo, avec la clé API de la famille ---------- */
-const MODEL = 'claude-opus-5-6';
+const MISTRAL = 'https://api.mistral.ai/v1/', MODEL = 'mistral-small-latest';   // accepte les images
 const SCHEMA = { type: 'object', additionalProperties: false, required: ['jouet_visible', 'nom', 'categorie', 'resume'], properties: {
   jouet_visible: { type: 'boolean', description: "Vrai si la photo montre un jouet, un jeu ou un livre d'enfant" },
   nom: { type: 'string', description: 'Nom court du jouet, 2 à 5 mots' },
@@ -431,31 +431,34 @@ const RULES = `Tu décris les jouets d'un enfant pour l'inventaire de ses parent
 Ne dis que ce qui se voit. Ne cite une marque que si elle est lisible. Ne parle ni de l'état, ni de la sécurité, ni du prix.
 Ne décris jamais les personnes présentes sur la photo ni la pièce. Le nom donné par les parents, s'il y en a un, est juste : reprends-le.
 Catégories : ${Object.entries(CATS).map(([k, v]) => k + ' = ' + v[0]).join(', ')}.`;
-let sdk;
-const claudeApi = async key => { sdk ||= import('./vendor/anthropic-1.25.0.js').catch(e => { sdk = null; throw e; }); const A = (await sdk).default; return [A, new A({ apiKey: key, dangerouslyAllowBrowser: true, timeout: 60000 })]; };
-const aiWhy = (A, e) => e?.ai ? e.ai
-  : A && e instanceof A.AuthenticationError ? 'Clé API refusée. Vérifiez-la dans les réglages.'
-  : A && e instanceof A.PermissionDeniedError ? "Cette clé n'a pas accès au modèle."
-  : A && e instanceof A.RateLimitError ? "Trop de demandes à l'IA. Réessayez dans une minute."
-  : A && e instanceof A.BadRequestError && /credit/i.test(e.message) ? 'Plus de crédit sur votre compte API Claude.'
-  : A && e instanceof A.APIConnectionError || !A ? "L'IA est injoignable. Vérifiez la connexion."
-  : A && e instanceof A.APIError ? "L'IA n'a pas pu répondre. Réessayez plus tard." : 'Le résumé a échoué. Réessayez.';
+const pause = ms => new Promise(r => setTimeout(r, ms));
+const aiFail = (m, skip) => ({ ai: m, skip });
+async function mistral(path, key, body) {
+  for (let tries = 0; ; tries++) {
+    let r;
+    try { r = await fetch(MISTRAL + path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + key, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body), signal: AbortSignal.timeout?.(60000) }); }
+    catch (e) { console.warn(e); throw aiFail("L'IA est injoignable. Vérifiez la connexion."); }
+    if (r.ok) return r.json();
+    if ((r.status === 429 || r.status >= 500) && tries < 2) { await pause(2500 * (tries + 1)); continue; }   // l'offre gratuite limite le rythme
+    console.warn('Mistral', r.status, await r.text().catch(() => ''));
+    throw aiFail(r.status === 401 ? 'Clé API refusée. Vérifiez-la dans les réglages.'
+      : r.status === 402 || r.status === 403 ? "Votre compte Mistral n'a pas accès à cette IA. Vérifiez qu'une offre y est activée."
+      : r.status === 429 ? "Limite gratuite atteinte. Réessayez un peu plus tard."
+      : r.status >= 500 ? "L'IA n'a pas pu répondre. Réessayez plus tard." : "L'IA n'a pas accepté cette demande.");
+  }
+}
 async function summarize(blob, name) {
-  let A, c;
-  try {
-    [A, c] = await claudeApi(aiKey);
-    const r = await c.beta.messages.create({
-      model: MODEL, max_tokens: 16000, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default', system: RULES,
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
-      messages: [{ role: 'user', content: [
-        { type: 'image', source: { type: 'base64', media_type: blob.type || 'image/jpeg', data: (await toData(blob)).split(',')[1] } },
-        { type: 'text', text: name ? `Nom donné par les parents : ${name}` : "Ce jouet n'a pas encore de nom." }] }]
-    });
-    if (r.stop_reason !== 'end_turn') throw { ai: "L'IA n'a pas pu décrire cette photo." };
-    const o = JSON.parse(r.content.filter(b => b.type === 'text').map(b => b.text).join(''));
-    if (o.jouet_visible !== true || typeof o.resume !== 'string' || !o.resume.trim()) throw { ai: "L'IA ne reconnaît pas de jouet sur cette photo." };
-    return { resume: o.resume.trim().slice(0, 600), name: String(o.nom || '').trim().slice(0, 80), cat: Object.hasOwn(CATS, o.categorie) ? o.categorie : 'autre' };
-  } catch (e) { console.warn(e); throw { ai: aiWhy(A, e), skip: !!e?.ai }; }
+  const r = await mistral('chat/completions', aiKey, {
+    model: MODEL, max_tokens: 1000, temperature: .2,
+    response_format: { type: 'json_schema', json_schema: { name: 'jouet', strict: true, schema: SCHEMA } },
+    messages: [{ role: 'system', content: RULES }, { role: 'user', content: [
+      { type: 'text', text: name ? `Nom donné par les parents : ${name}` : "Ce jouet n'a pas encore de nom." },
+      { type: 'image_url', image_url: await toData(blob) }] }]
+  });
+  const c = r.choices?.[0]?.message?.content, text = Array.isArray(c) ? c.filter(x => x.type === 'text').map(x => x.text).join('') : c;
+  let o; try { o = JSON.parse(text); } catch { throw aiFail("L'IA n'a pas pu décrire cette photo.", true); }
+  if (o?.jouet_visible !== true || typeof o.resume !== 'string' || !o.resume.trim()) throw aiFail("L'IA ne reconnaît pas de jouet sur cette photo.", true);
+  return { resume: o.resume.trim().slice(0, 600), name: String(o.nom || '').trim().slice(0, 80), cat: Object.hasOwn(CATS, o.categorie) ? o.categorie : 'autre' };
 }
 const photoOf = id => S.getPhoto ? S.getPhoto(id) : fetch(S.url(id)).then(r => r.blob());
 let working = false;
@@ -474,6 +477,7 @@ async function autoSum(ids) {
       }
     } catch (e) { missed = e.ai || why(e); if (!e.skip) queue.length = 0; }
     queue.shift(); render();
+    if (queue.length) await pause(1200);
   }
   working = false;
   if ($('dsave').open) aiState();
@@ -493,18 +497,18 @@ $('ai').onclick = async () => {
 const missing = () => here().filter(t => t.photo && !t.resume).map(t => t.id);
 function aiState() {
   const n = missing().length;
-  $('aistate').textContent = aiKey ? 'Activés. À chaque ajout avec photo, la photo et le nom du jouet sont envoyés à Claude (Anthropic), qui écrit le résumé.' : "Claude peut décrire chaque jouet à partir de sa photo. La photo et le nom du jouet seront alors envoyés à Anthropic.";
+  $('aistate').textContent = aiKey ? 'Activés. À chaque ajout avec photo, la photo et le nom du jouet sont envoyés à Mistral, qui écrit le résumé.' : "Mistral, une IA française, peut décrire chaque jouet à partir de sa photo. La photo et le nom du jouet lui seront alors envoyés.";
   $('keybox').hidden = $('keyon').hidden = !!aiKey; $('keyoff').hidden = !aiKey; $('aikey').value = '';
   $('aiall').hidden = !aiKey || !n; $('aiall').disabled = working; $('aiall').textContent = working ? 'Résumés en cours…' : n > 1 ? `Décrire les ${n} jouets sans résumé` : 'Décrire le jouet sans résumé';
 }
-const setKey = k => { aiKey = k; try { k ? localStorage.setItem('coffre.key', k) : localStorage.removeItem('coffre.key'); } catch {} aiState(); };
+const setKey = k => { aiKey = k; try { k ? localStorage.setItem('coffre.mistral', k) : localStorage.removeItem('coffre.mistral'); } catch {} aiState(); };
 $('keyon').onclick = async () => {
-  const k = $('aikey').value.trim(), er = $('e-save'), b = $('keyon'); let A, c;
+  const k = $('aikey').value.trim(), er = $('e-save'), b = $('keyon');
   er.hidden = true;
-  if (!/^sk-ant-\S{10,}$/.test(k)) { er.textContent = 'Collez une clé qui commence par sk-ant-.'; er.hidden = false; return; }
+  if (!/^[\x21-\x7e]{16,}$/.test(k) || k.startsWith('sk-ant-')) { er.textContent = 'Collez la clé API créée sur console.mistral.ai.'; er.hidden = false; return; }
   b.disabled = true; b.textContent = 'Vérification…';
-  try { [A, c] = await claudeApi(k); await c.models.retrieve(MODEL); setKey(k); toast('Résumés activés.'); }
-  catch (e) { er.textContent = aiWhy(A, e).replace(' dans les réglages', ''); er.hidden = false; }
+  try { await mistral('models', k); setKey(k); toast('Résumés activés.'); }
+  catch (e) { er.textContent = (e.ai || 'La vérification a échoué. Réessayez.').replace(' dans les réglages', ''); er.hidden = false; }
   finally { b.disabled = false; b.textContent = 'Activer les résumés'; }
 };
 $('keyoff').onclick = () => setKey('');

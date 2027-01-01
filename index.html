@@ -183,8 +183,8 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:
   <a class="btn" id="goprofile" target="_blank" rel="noopener" hidden>Ouvrir mon profil Vinted</a>
   <h3>Résumés par l'IA</h3>
   <p id="aistate"></p>
-  <div id="keybox"><label>Clé API Claude<input id="aikey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"></label>
-  <p class="hint keyhint">Créez-la sur <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>. L'usage est payant, séparément de l'abonnement Claude. La clé reste sur ce téléphone et n'entre pas dans les copies.</p></div>
+  <div id="keybox"><label>Clé API Mistral<input id="aikey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Collez votre clé"></label>
+  <p class="hint keyhint">Créez un compte gratuit sur <a href="https://console.mistral.ai/" target="_blank" rel="noopener">console.mistral.ai</a>, puis une clé API. Dans les réglages de confidentialité, refusez l'usage de vos données pour l'entraînement. La clé reste sur ce téléphone et n'entre pas dans les copies.</p></div>
   <button type="button" id="keyon">Activer les résumés</button>
   <button type="button" id="aiall" hidden></button>
   <button type="button" class="del" id="keyoff" hidden>Retirer la clé</button>
@@ -198,6 +198,6 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:
 <input type="file" id="fcopy" accept=".json,application/json" hidden>
 <input type="file" id="file" accept="image/*" hidden><input type="file" id="files" accept="image/*" multiple hidden>
 <div id="toast" role="status" hidden></div>
-<script src="app.js?v=89261efeda"></script>
+<script src="app.js?v=4cb7d883d0"></script>
 </body>
 </html>
