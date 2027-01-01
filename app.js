@@ -355,7 +355,7 @@ $('fcopy').onchange = async () => {
   const ok = await run(async () => {
     let d; try { d = JSON.parse(await f.text()); } catch {}
     const good = a => Array.isArray(a) && a.every(x => x && typeof x.id === 'string' && /^[\w-]{1,60}$/.test(x.id));
-    if (d?.app !== 'coffre-a-jouets' || !good(d.bins) || !good(d.toys)) throw { copy: 1, message: "Ce fichier n'est pas une copie du coffre à jouet." };
+    if (d?.app !== 'coffre-a-jouets' || !good(d.bins) || !good(d.toys)) throw { copy: 1, message: "Ce fichier n'est pas une copie du coffre à jouets." };
     for (const [id, s] of Object.entries(d.photos || {})) {
       const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(s);
       if (m) await S.putPhoto(id, new Blob([Uint8Array.from(atob(m[2]), c => c.charCodeAt(0))], { type: m[1] }));
