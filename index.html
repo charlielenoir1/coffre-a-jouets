@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Le coffre à jouets</title>
+<meta name="claude:search" content="Application en français pour inventorier et ranger les jouets d'un enfant. Une étagère illustrée montre chaque bac et ce qu'il contient ; on y ajoute des jouets avec photo, catégorie et état, on les retrouve par recherche, et un onglet propose une rotation entre jouets sortis et jouets en réserve. Inventaire de jouets, toy organizer, toy rotation tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14202a);--ink:light-dark(#1d2530,#f2f5f7);--soft:light-dark(#55606c,#adbac5);--wall:light-dark(#86cdf3,#174a6b);--wood:light-dark(#fff,#33475a);--hole:light-dark(#4f9fca,#0e2f45);--line:light-dark(#d5dce2,#3a4c5b);--field:light-dark(#f1f5f8,#20303d);--red:light-dark(#d62f22,#ff8175);--onred:light-dark(#fff,#2b0805)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,46px)}h2{font-size:26px}h3{font-size:18px}p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:12px;background:var(--field);padding:8px 16px;font-weight:700}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.main{background:var(--red);color:var(--onred)}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
+header{background:var(--wall);padding-block:24px 0}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin-bottom:20px}
+.top p{margin-top:6px}.acts{display:flex;gap:8px;flex-wrap:wrap}.acts button:not(.main){background:var(--wood)}
+#shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px;background:var(--wood);padding:12px;border-radius:10px 10px 0 0}
+.cub{position:relative;height:156px;background:var(--hole);border-radius:4px;padding:0;overflow:hidden;text-align:center;box-shadow:inset 0 14px 0 #00000026}
+.cub .peek{position:absolute;inset:22px 12px auto;display:flex;justify-content:center;gap:2px}
+.peek>*{width:46px;height:60px;border-radius:8px 8px 0 0;object-fit:cover;background:#fff;color:#1d2530;padding:6px}
+.peek img{padding:0;border:3px solid #fff}.peek>:nth-child(2){transform:translateY(-6px)}
+.bin{position:absolute;inset:auto 9px 0;height:88px;border-radius:5px 5px 0 0;background:var(--c);display:grid;place-content:center;gap:2px;padding:0 6px;box-shadow:inset 0 9px 0 #ffffff47,inset -10px 0 0 #0000001a}
+.bin b{background:#fff;color:#1d2530;border-radius:5px;padding:2px 9px;line-height:1.2;margin-top:8px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.bin span{font-size:14px;color:var(--t)}
+.cub[aria-pressed=true]{outline:5px solid var(--red);outline-offset:-5px}
+.ghost .bin{opacity:.72}.cub.add{grid-column:1/-1;height:50px;background:none;border:3px dashed var(--line);box-shadow:none;color:var(--ink)}
+nav{display:flex;gap:4px;padding-top:16px}
+nav button{background:none;font:600 20px Fredoka,Nunito,sans-serif;border-radius:0;padding:8px 14px;border-bottom:4px solid transparent}
+nav [aria-selected=true]{border-color:var(--red)}
+main{padding-block:16px 96px}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-bottom:16px}
+input:not([type=checkbox]):not([type=file]),select,textarea{width:100%;min-height:46px;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px;font-size:16px}
+.place{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:4px 0 16px}.place p{color:var(--soft);flex:1 1 160px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:22px 16px}
+.toy{display:flex;flex-direction:column;gap:6px}
+.pic{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:1;padding:0;background:var(--k);border-radius:16px;overflow:hidden;color:#1d2530}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.pic>svg{width:52%;height:52%}
+.pic .fav{position:absolute;top:8px;right:8px;width:30px;height:30px;padding:5px;border-radius:50%;background:#fff;color:#d62f22}
+.toy h3{overflow-wrap:anywhere}.toy p{font-size:14px;color:var(--soft);overflow-wrap:anywhere}.toy .go{margin-top:auto}
+.none{padding:36px 0;max-width:56ch}.none h2{margin-bottom:8px}.none button{margin:16px 8px 0 0}
+#more{margin:24px auto 0;display:block}
+.swap{display:grid;grid-template-columns:1fr 1fr;gap:16px 40px;margin:20px 0}
+.swap label{display:grid;grid-template-columns:26px 56px 1fr;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);cursor:pointer}
+.swap h2{margin-bottom:10px;font-size:22px}
+.swap .pic{width:56px;border-radius:10px}.swap small{display:block;color:var(--soft);font-size:14px}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--red);margin:0}
+.step{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}.step button{width:44px;padding:0;font-size:22px}.step output{font:600 24px Fredoka,sans-serif;min-width:32px;text-align:center}
+dialog{border:0;border-radius:20px;background:var(--bg);color:var(--ink);padding:0;width:min(560px,calc(100vw - 20px));max-height:calc(100dvh - 20px)}
+dialog::backdrop{background:#0a1620b0}
+form{display:grid;gap:14px;padding:22px}form label{display:grid;gap:4px;font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+form .chk{display:flex;gap:10px;align-items:center;min-height:44px}
+.photo{display:flex;gap:14px;align-items:center}.photo .pic{width:104px;flex:none}.photo div:last-child{display:flex;flex-wrap:wrap;gap:8px}
+.foot{display:flex;flex-wrap:wrap;gap:8px;position:sticky;bottom:0;background:var(--bg);padding:12px 0 0}.foot .main{flex:1 1 130px}
+.cols{display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:0}.cols legend{font-weight:700;padding:0 0 4px}
+.cols button{width:44px;padding:0;background:var(--c)}.cols [aria-pressed=true]{outline:4px solid var(--ink);outline-offset:2px}
+.del{background:none;color:var(--red)}.err{color:var(--red);font-weight:700}
+#toast{position:fixed;z-index:9;left:50%;bottom:18px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);display:flex;gap:12px;align-items:center;background:#1d2530;color:#fff;border-radius:14px;padding:8px 10px 8px 18px;min-height:52px;border:1px solid #ffffff40}
+#toast button{background:#fff;color:#1d2530}
+#note{background:var(--field);padding:10px 14px;border-radius:12px;margin-bottom:14px}
+@media(max-width:600px){.acts{width:100%}.acts button{flex:1}#shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:9px}.cub{height:136px}.bin{height:76px}.peek>*{height:54px}.tools{grid-template-columns:1fr 1fr}.tools #q{grid-column:1/-1}#list{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}.swap{grid-template-columns:1fr}.foot{position:static}}
+@media(max-width:340px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><div><h1>Le coffre à jouets</h1><p id="sum">Ouverture du coffre…</p></div>
+  <div class="acts"><button id="bulk">Ajouter en photos</button><button id="new" class="main">Ajouter un jouet</button></div></div>
+  <div id="shelf"></div>
+</div></header>
+<div class="wrap">
+  <nav role="tablist" aria-label="Vues"><button role="tab" id="t-jouets" aria-controls="v-jouets">Jouets</button><button role="tab" id="t-rotation" aria-controls="v-rotation">Rotation</button></nav>
+  <main>
+    <p id="note" role="status" hidden></p>
+    <section id="v-jouets" role="tabpanel" aria-labelledby="t-jouets">
+      <div class="tools"><input id="q" type="search" placeholder="Chercher un jouet" aria-label="Chercher un jouet"><select id="fcat" aria-label="Catégorie"></select><select id="fst" aria-label="État"></select></div>
+      <div id="place" class="place"></div><div id="list"></div><button id="more" hidden>Afficher plus de jouets</button>
+    </section>
+    <section id="v-rotation" role="tabpanel" aria-labelledby="t-rotation" hidden></section>
+  </main>
+</div>
+
+<dialog id="dtoy" aria-labelledby="dt-h"><form id="ftoy" novalidate>
+  <h2 id="dt-h"></h2>
+  <div class="photo" id="photo"><div class="pic" id="pv"></div><div><button type="button" id="pick">Choisir une photo</button><button type="button" id="nopic" class="del">Retirer la photo</button></div></div>
+  <label>Nom<input id="name" maxlength="80" autocomplete="off" placeholder="Girafe en bois"></label>
+  <div class="two"><label>Catégorie<select id="cat"></select></label><label>Bac<select id="bin"></select></label>
+  <label>État<select id="status"></select></label><label>À partir de (ans)<input id="age" type="number" inputmode="numeric" min="0" max="18"></label></div>
+  <label id="lwho">Prêté à<input id="who" maxlength="60" autocomplete="off"></label>
+  <label>Remarques<textarea id="memo" rows="2" maxlength="500" placeholder="Pièce manquante, piles, cadeau de…"></textarea></label>
+  <label class="chk"><input type="checkbox" id="fav">Jouet préféré : ne jamais le mettre en réserve</label>
+  <p class="err" id="e-toy" role="alert" hidden></p>
+  <div class="foot"><button class="main" id="save">Enregistrer</button><button type="button" id="again">Enregistrer et continuer</button><button type="button" data-close>Annuler</button><button type="button" class="del" id="deltoy">Supprimer</button></div>
+</form></dialog>
+
+<dialog id="dbin" aria-labelledby="db-h"><form id="fbin" novalidate>
+  <h2 id="db-h"></h2>
+  <label>Nom du bac<input id="bname" maxlength="40" autocomplete="off" placeholder="Voitures"></label>
+  <label>Où est-il ?<input id="room" maxlength="60" autocomplete="off" placeholder="Chambre, étagère du bas"></label>
+  <fieldset class="cols" id="cols"><legend>Couleur</legend></fieldset>
+  <p class="err" id="e-bin" role="alert" hidden></p>
+  <div class="foot"><button class="main" id="bsave">Enregistrer</button><button type="button" data-close>Annuler</button><button type="button" class="del" id="delbin">Supprimer</button></div>
+</form></dialog>
+<input type="file" id="file" accept="image/*" hidden><input type="file" id="files" accept="image/*" multiple hidden>
+<div id="toast" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
